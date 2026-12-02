@@ -1228,7 +1228,8 @@ pub fn pass_big_dictionary(arg: TypeDictionary) -> bool {
         arg.a34.as_slice()[1].c == 7 &&
         arg.a34.as_slice()[1].d == 8 &&
         arg.a35.as_slice()[0].test() &&
-        arg.a35.as_slice()[1].test()
+        arg.a35.as_slice()[1].test() &&
+        arg.a36 == None
 }
 
 pub fn return_big_dictionary(
@@ -1289,6 +1290,7 @@ pub fn return_big_dictionary(
             },
         ],
         a35: vec![inter.clone(), inter.clone()],
+        a36: None,
     }
 }
 

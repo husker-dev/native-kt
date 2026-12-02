@@ -280,10 +280,10 @@ fun parseModuleFromToml(text: String, relativePath: SyncPath): NativeKtModule {
             useCriticalNative = bool("android", "critical_natives") ?: true
         ),
         apple = NativeKtModule.Apple(
-            minIos = stringRequired("apple", "min_ios"),
-            minMacos = stringRequired("apple", "min_macos"),
-            minTvos = stringRequired("apple", "min_tvos"),
-            minWatchos = stringRequired("apple", "min_watchos"),
+            minIos = string("apple", "min_ios") ?: "15.0",
+            minMacos = string("apple", "min_macos") ?: "12.0",
+            minTvos = string("apple", "min_tvos") ?: "15.0",
+            minWatchos = string("apple", "min_watchos") ?: "9.0",
         ),
         debug = emptyList()
     )

@@ -34,7 +34,7 @@ func passBigDictionary(arg: TypeDictionary) -> Bool {
         && passDictionaryArray(arg: arg.a34)
         && passInterfaceArray(arg: arg.a35)
 
-    return primitives && objects && primitiveArrays && objectArrays
+    return primitives && objects && primitiveArrays && objectArrays && arg.a36 == nil
 }
 
 func returnBigDictionary(callback: VoidCallback, inter: MyInterface) -> TypeDictionary {
@@ -73,7 +73,8 @@ func returnBigDictionary(callback: VoidCallback, inter: MyInterface) -> TypeDict
         a32: ["string1", "string2"],
         a33: [.case1, .case2],
         a34: returnDictionaryArray(),
-        a35: [inter, inter]
+        a35: [inter, inter],
+        a36: nil
     )
 }
 

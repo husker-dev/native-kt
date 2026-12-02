@@ -560,7 +560,7 @@ class CppApiImplPrinter(
                     }
                 """.trimIndent())
                 allFields.forEach { field ->
-                    val nativeType = if(field.type.isReleasable()) "void*" else field.type.toCType()
+                    val nativeType = if(field.type.isReleasable()) "void*" else field.type.toCommonNativeType()
                     val funcName = context.exportC(dictionary.subFieldCFunc(field))
 
                     val ref = "static_cast<$name*>(self)->${field.cppName}"

@@ -104,5 +104,6 @@ private fun createTestDictionary(
     arrayOf("string1", "string2"),
     arrayOf(MyEnum.CASE1, MyEnum.CASE2),
     arrayOf(MyDictionary(1, 2, 3, 4), MyDictionary(5, 6, 7, 8)),
-    arrayOf(inter, inter)
+    arrayOf(inter, inter),
+    null
 )

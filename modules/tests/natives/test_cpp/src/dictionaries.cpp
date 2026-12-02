@@ -73,7 +73,8 @@ bool pass_big_dictionary(const TypeDictionary arg) {
             arg.a34[1].d == 8 &&
         arg.a35.get_length() == 2 &&
             arg.a35[0]->test() &&
-            arg.a35[1]->test()
+            arg.a35[1]->test() &&
+        arg.a36.is_none()
     ;
 }
 
@@ -119,7 +120,8 @@ TypeDictionary return_big_dictionary(
         },
         KArray{CASE1, CASE2},
         KArray{MyDictionary(1, 2, 3, 4), MyDictionary(5, 6, 7, 8)},
-        KArray{inter, inter}
+        KArray{inter, inter},
+        KOptional<std::int32_t>()
     );
 }
 

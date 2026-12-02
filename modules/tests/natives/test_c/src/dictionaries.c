@@ -74,7 +74,8 @@ bool pass_big_dictionary(TypeDictionary* arg) {
             ((MyDictionary**)arg->a34->elements)[1]->d == 8 &&
         arg->a35->length == 2 &&
             ((RC_MyInterface*)arg->a35->elements[0])->pointed == (void*) 1 &&
-            ((RC_MyInterface*)arg->a35->elements[1])->pointed == (void*) 1
+            ((RC_MyInterface*)arg->a35->elements[1])->pointed == (void*) 1 &&
+        arg->a36 == NULL
     ;
 }
 
@@ -117,12 +118,15 @@ TypeDictionary* return_big_dictionary(
         k_array_of(k_string_new("string1"), k_string_new("string2")),
         k_int_array_of(MyEnum_CASE1, MyEnum_CASE2),
         k_array_of(MyDictionary_new(1, 2, 3, 4), MyDictionary_new(5, 6, 7, 8)),
-        k_array_of(inter->clone(inter), inter->clone(inter))
+        k_array_of(inter->clone(inter), inter->clone(inter)),
+        NULL
     );
 }
 
 TypeDictionary* ping_big_dictionary(TypeDictionary* arg) {
-    return arg->clone(arg);
+    TypeDictionary* result = arg->clone(arg);
+    arg->free(arg);
+    return result;
 }
 
 bool pass_big_dictionary_n(TypeDictionary* arg) {

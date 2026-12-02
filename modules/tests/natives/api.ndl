@@ -506,6 +506,7 @@ dictionary TypeDictionary {
     Array<MyEnum> a33;
     Array<MyDictionary> a34;
     Array<MyInterface> a35;
+    i32? a36;
 };
 
 // Test interface comment

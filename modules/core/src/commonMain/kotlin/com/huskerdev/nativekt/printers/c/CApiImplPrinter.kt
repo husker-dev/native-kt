@@ -433,26 +433,26 @@ class CApiImplPrinter(
         appendLine("""
             
             #define IMPL_BOXED_PRIMITIVE(T, NAME, FUNC_NEW, FUNC_FREE, FUNC_CLONE, FUNC_NEW_EXPORT, FUNC_GET_EXPORT) \
-            static NAME* FUNC_CLONE(NAME* self);                   \
-            static void FUNC_FREE(NAME* self);                     \
-            NAME* FUNC_NEW(T value) {                              \
-                NAME* result = (NAME*) malloc(sizeof(NAME));       \
-                *result = (NAME) { FUNC_CLONE, FUNC_FREE, value }; \
-                return result;                                     \
-            }                                                      \
-            static NAME* FUNC_CLONE(NAME* self) {                  \
-                return FUNC_NEW(self->value);                      \
-            }                                                      \
-            static void FUNC_FREE(NAME* self) {                    \
-                free((void*) self);                                \
-            }                                                      \
-            NAME* FUNC_NEW_EXPORT(T value) {                       \
-                return FUNC_NEW(value);                            \
-            }                                                      \
-            T FUNC_GET_EXPORT(NAME* self, bool _free) {            \
-                T value = self->value;                             \
-                if(_free) FUNC_FREE(self);                         \
-                return value;                                      \
+            static NAME* FUNC_CLONE(NAME* self);                    \
+            static void FUNC_FREE(NAME* self);                      \
+            NAME* FUNC_NEW(T value) {                               \
+                NAME* result = (NAME*) malloc(sizeof(NAME));        \
+                *result = (NAME) { FUNC_CLONE, FUNC_FREE, value };  \
+                return result;                                      \
+            }                                                       \
+            static NAME* FUNC_CLONE(NAME* self) {                   \
+                return self == NULL ? NULL : FUNC_NEW(self->value); \
+            }                                                       \
+            static void FUNC_FREE(NAME* self) {                     \
+                if(self != NULL) free((void*) self);                \
+            }                                                       \
+            NAME* FUNC_NEW_EXPORT(T value) {                        \
+                return FUNC_NEW(value);                             \
+            }                                                       \
+            T FUNC_GET_EXPORT(NAME* self, bool _free) {             \
+                T value = self->value;                              \
+                if(_free) FUNC_FREE(self);                          \
+                return value;                                       \
             }
         """.trimIndent())
 
@@ -695,6 +695,8 @@ class CApiImplPrinter(
                 else -> "k_array_clone($content)"
             }
         }
+        type.isPrimitive(isNullable = true) -> "boxed_${type.toKotlinType(printNullable = false, ignoreUnsigned = true).lowercase()}_clone($content)"
+        type.isEnum(isNullable = true) -> "boxed_int_clone($content)"
         type.isCallback() -> "$content->clone($content)"
         type.isString() -> "k_string_clone($content)"
         type.isDictionary() -> "${type.declaration.cname}_clone($content)"
@@ -711,25 +713,25 @@ internal fun freeFuncFor(
     context: NativeModuleContext,
     type: ResolvedIdlType,
     content: String
-): String? {
-    return when {
-        type.isArray() -> type.arrayType { arrType ->
-            when {
-                arrType.isPrimitive() -> {
-                    val cast = if(arrType.isUnsigned())
-                        "(${type.toCType(ignoreUnsigned = true)}) " else ""
-                    "${context.exportedC("${arrType.toKotlinType(ignoreUnsigned = true).lowercase()}array_free")}($cast$content)"
-                }
-                arrType.isEnum() -> "${context.exportedC("intarray_free")}($content)"
-                else -> "${context.exportedC("array_${arrType.declaration.name.camelCase().lowercase()}_free")}($content, ${arrType.isNullable})"
+): String? = when {
+    type.isArray() -> type.arrayType { arrType ->
+        when {
+            arrType.isPrimitive() -> {
+                val cast = if(arrType.isUnsigned())
+                    "(${type.toCType(ignoreUnsigned = true)}) " else ""
+                "${context.exportedC("${arrType.toKotlinType(ignoreUnsigned = true).lowercase()}array_free")}($cast$content)"
             }
+            arrType.isEnum() -> "${context.exportedC("intarray_free")}($content)"
+            else -> "${context.exportedC("array_${arrType.declaration.name.camelCase().lowercase()}_free")}($content, ${arrType.isNullable})"
         }
-        type.isCallback() -> "if($content != NULL) $content->free($content)"
-        type.isDictionary() || type.isString() -> "${context.exportedC("${type.toKotlinType(printNullable = false).lowercase()}_free")}($content)"
-        type.isInterface() -> context.exportedC((type.declaration as ResolvedIdlInterface)
-            .toOperations()
-            .first { it.isInterfaceOperationFree() }
-            .cname, isInternal = false) + "($content)"
-        else -> null
     }
+    type.isPrimitive(isNullable = true) -> "_boxed_${type.toKotlinType(printNullable = false, ignoreUnsigned = true).lowercase()}_free($content)"
+    type.isEnum(isNullable = true) -> "_boxed_int_free($content)"
+    type.isCallback() -> "if($content != NULL) $content->free($content)"
+    type.isDictionary() || type.isString() -> "${context.exportedC("${type.toKotlinType(printNullable = false).lowercase()}_free")}($content)"
+    type.isInterface() -> context.exportedC((type.declaration as ResolvedIdlInterface)
+        .toOperations()
+        .first { it.isInterfaceOperationFree() }
+        .cname, isInternal = false) + "($content)"
+    else -> null
 }

@@ -36,7 +36,8 @@
            [self passStringArray:arg.a32] &&
            [self passEnumArray:arg.a33] &&
            [self passDictionaryArray:arg.a34] &&
-           [self passInterfaceArray:arg.a35];
+           [self passInterfaceArray:arg.a35] &&
+           arg.a36 == nil;
 }
 
 + (TypeDictionary*)returnBigDictionary:(VoidCallback*)callback inter:(MyInterface*)inter {
@@ -76,6 +77,7 @@
     value.a33 = [self returnEnumArray];
     value.a34 = [self returnDictionaryArray];
     value.a35 = [[KTArray alloc] initWithNSArray:@[inter, inter]];
+    value.a36 = nil;
     return value;
 }
 

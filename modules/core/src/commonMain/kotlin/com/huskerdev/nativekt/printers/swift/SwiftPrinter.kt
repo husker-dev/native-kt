@@ -358,7 +358,8 @@ class SwiftPrinter(
                         val type = it.type.toNativeSwiftType()
                         val castedCall = when {
                             it.type.isEnumArray() -> "intoRaw(of.assumingMemoryBound(to: $name.self).pointee.${it.swiftName}.map { \$0.rawValue })"
-                            it.type.isReleasable() -> "of + MemoryLayout<$name>.offset(of: \\.${it.swiftName})!"
+                            it.type.isReleasable() || it.type.isPrimitive(isNullable = true) || it.type.isEnum(isNullable = true)
+                                 -> "of + MemoryLayout<$name>.offset(of: \\.${it.swiftName})!"
                             it.type.isEnum() -> "of.assumingMemoryBound(to: $name.self).pointee.${it.swiftName}.rawValue"
                             else -> "of.assumingMemoryBound(to: $name.self).pointee.${it.swiftName}"
                         }
