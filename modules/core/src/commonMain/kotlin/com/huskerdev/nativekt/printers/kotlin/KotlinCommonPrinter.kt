@@ -145,7 +145,7 @@ class KotlinCommonPrinter(
                 printKotlinComment(constructor.leadingComments, indent = "\t")
                 append("\n\t${constructor.internalModifier()}constructor(")
                 constructor.args.joinTo(this) {
-                    "${it.kname}: ${it.type.toKotlinType()}"
+                    "${it.kname}: ${it.type.toKotlinType()}${it.getDefaultValue()}"
                 }
                 append(")")
             }
@@ -153,7 +153,7 @@ class KotlinCommonPrinter(
                 printKotlinComment(operation.leadingComments, indent = "\t")
                 append("\n\t${operation.internalModifier()}fun ${operation.kname}(")
                 operation.args.joinTo(this) {
-                    "${it.kname}: ${it.type.toKotlinType()}"
+                    "${it.kname}: ${it.type.toKotlinType()}${it.getDefaultValue()}"
                 }
                 append(")")
                 if (!operation.type.isVoid())
