@@ -4,6 +4,8 @@ import com.huskerdev.nativekt.*
 import com.huskerdev.nativekt.utils.*
 import com.huskerdev.stdlibx.fs.SyncPath
 import com.huskerdev.stdlibx.systemLineSeparator
+import com.huskerdev.webidl.isArray
+import com.huskerdev.webidl.isString
 
 class CppApiHeaderPrinter(
     val context: NativeModuleContext,
@@ -176,7 +178,10 @@ class CppApiHeaderPrinter(
             context.interfaceOperations[inter]!!.forEach { operation ->
                 val funcName = operation.cppName
                 val args = operation.args.map {
-                    "${it.type.toCppType()} ${it.cppName}"
+                    val type = if((it.type.isString() || it.type.isArray()) && operation.isCritical())
+                        "const ${it.type.toCppType()}&"
+                    else it.type.toCppType()
+                    "$type ${it.cppName}"
                 }
                 val type = operation.type.toCppType()
 
@@ -301,7 +306,7 @@ class CppApiHeaderPrinter(
                 function.type.toCppType()
             else "std::intptr_t"
             val args = function.args.joinToString {
-                val type = if(it.type.isReleasable() && function.isCritical())
+                val type = if((it.type.isString() || it.type.isArray()) && function.isCritical())
                     "const ${it.type.toCppType()}&"
                 else it.type.toCppType()
                 "$type ${it.cppName}"

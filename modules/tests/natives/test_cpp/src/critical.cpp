@@ -38,11 +38,11 @@ bool critical_string_n(const KOptional<KString>& a1) {
     return a1.is_none();
 }
 
-bool critical_interface(const std::shared_ptr<IMyInterface>& a1) {
+bool critical_interface(const std::shared_ptr<IMyInterface> a1) {
     return a1->test();
 }
 
-bool critical_interface_n(const KOptional<std::shared_ptr<IMyInterface>>& a1) {
+bool critical_interface_n(const KOptional<std::shared_ptr<IMyInterface>> a1) {
     return a1.is_none();
 }
 

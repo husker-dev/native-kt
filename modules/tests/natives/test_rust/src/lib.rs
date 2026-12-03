@@ -22,7 +22,7 @@ impl MyInterface {
         println!("Hello from Rust interface!");
         true
     }
-    fn pass_interface(&self, _: &Arc<MyInterface>) {}
+    fn pass_interface(&self, _: Arc<MyInterface>) {}
     fn return_interface(&self) -> Arc<MyInterface> {
         Arc::new(MyInterface::new())
     }
@@ -1355,11 +1355,11 @@ pub fn critical_string_n(a1: &Option<String>) -> bool {
     a1.is_none()
 }
 
-pub fn critical_interface(a1: &Arc<MyInterface>) -> bool {
+pub fn critical_interface(a1: Arc<MyInterface>) -> bool {
     a1.test()
 }
 
-pub fn critical_interface_n(a1: &Option<Arc<MyInterface>>) -> bool {
+pub fn critical_interface_n(a1: Option<Arc<MyInterface>>) -> bool {
     a1.is_none()
 }
 

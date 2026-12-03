@@ -270,7 +270,8 @@ class RustPrinter(
 
             val castedArgs = operation.args.map {
                 val name = it.rustName
-                (if (it.type.isReleasable() && critical) "&" else "") + when {
+                val ref = if ((it.type.isString() || it.type.isArray()) && critical) "&" else ""
+                ref + when {
                     critical && it.type.isString() ->
                         if(it.type.isNullable) "critical_string_opt($name, _${name}_size)"
                         else "critical_string($name, _${name}_size)"

@@ -421,12 +421,18 @@ internal fun StringBuilder.printCriticalFuncDef(context: NativeModuleContext) {
     if(context.hasCriticalString) appendLine("""
         
         fn critical_string(data: *mut u8, size: i32) -> ManuallyDrop<String> {
+            if size == 0 { 
+                return ManuallyDrop::new(String::new()); 
+            }
             unsafe { ManuallyDrop::new(String::from_raw_parts(data, size as usize, size as usize)) }
         }
     """.trimIndent())
     if(context.hasCriticalStringOpt) appendLine("""
         
         fn critical_string_opt(data: *mut u8, size: i32) -> ManuallyDrop<Option<String>> {
+            if size == 0 {
+                return ManuallyDrop::new(Some(String::new()));
+            }
             ManuallyDrop::new(if size != -1 {
                 Some(unsafe { String::from_raw_parts(data, size as usize, size as usize) })
             } else { None })
@@ -435,12 +441,18 @@ internal fun StringBuilder.printCriticalFuncDef(context: NativeModuleContext) {
     if(context.hasCriticalArray) appendLine("""
         
         fn critical_array<T>(data: *mut T, size: i32) -> ManuallyDrop<Vec<T>> {
+            if size == 0 {
+                return ManuallyDrop::new(Vec::new())
+            }
             unsafe { ManuallyDrop::new(Vec::from_raw_parts(data, size as usize, size as usize)) }
         }
     """.trimIndent())
     if(context.hasCriticalArrayOpt) appendLine("""
         
         fn critical_array_opt<T>(data: *mut T, size: i32) -> ManuallyDrop<Option<Vec<T>>> {
+            if size == 0 {
+                return ManuallyDrop::new(Some(Vec::new()))
+            }
             ManuallyDrop::new(if size != -1 {
                 Some(unsafe { Vec::from_raw_parts(data, size as usize, size as usize) })
             } else { None })
