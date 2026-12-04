@@ -22,8 +22,12 @@ class KotlinAndroidPrinter(
         target.parent!!.createDirectories()
         target.writeString(buildString {
             printHeader()
+            if(!expectActual) {
+                printEnums(context)
+                printCallbacks(context)
+            }
             printDictionaries(context, expectActual, isCommon = false)
-            printJvmInterfaces(context)
+            printJvmInterfaces(context, expectActual)
             printFunction()
 
             append("\n")
@@ -62,9 +66,8 @@ class KotlinAndroidPrinter(
             @Throws(UnsupportedOperationException::class)
             $loaderVisibility${actual}fun ${syncLoadFunctionName(context)}() {
                 if(_$isLibLoadedField) return
-                _$isLibLoadedField = true
-                
                 _instance = $jniClassName("${context.moduleName}")
+                _$isLibLoadedField = true
             }
             
             $loaderVisibility${actual}fun ${asyncLoadFunctionName(context)}(onReady: () -> Unit) {
@@ -90,7 +93,8 @@ class KotlinAndroidPrinter(
 
             val name = operation.kname
             val args = operation.args.joinToString {
-                "${it.kname}: ${it.type.toKotlinType()}"
+                val value = if(!expectActual) it.getDefaultValue() else ""
+                "${it.kname}: ${it.type.toKotlinType()}$value"
             }
             val argNames = operation.args.joinToString {
                 when {

@@ -14,14 +14,14 @@ class KotlinCommonPrinter(
         target.parent!!.createDirectories()
         target.writeString(buildString {
             printHeader()
-            printEnums()
+            printEnums(context)
             printDictionaries(
                 context = context,
                 expectActual = true,
                 isCommon = true
             )
             printInterface()
-            printCallbacks()
+            printCallbacks(context)
             printOperations()
         })
     }
@@ -85,48 +85,6 @@ class KotlinCommonPrinter(
         }
     }
 
-    private fun StringBuilder.printCallbacks() {
-        if(context.callbacks.isEmpty())
-            return
-
-        printLabel("Callbacks")
-        val maxLength = context.callbacks.maxOf { it.kname.length }
-
-        context.callbacks.forEach { callback ->
-            val name = callback.kname
-            val spaces = " ".repeat(maxLength - name.length)
-            val args = callback.args.joinToString {
-                "${it.kname}: ${it.type.toKotlinType()}"
-            }
-            val type = if(!callback.type.isVoid())
-                ": ${callback.type.toKotlinType()}"
-            else ""
-
-            printKotlinComment(callback.leadingComments)
-            append("\n${callback.internalModifier()}fun interface $name$spaces { operator fun invoke($args)$type }")
-        }
-        append("\n")
-    }
-
-    private fun StringBuilder.printEnums() {
-        if(context.enums.isEmpty())
-            return
-
-        printLabel("Enums")
-        context.enums.forEach { enum ->
-            printKotlinComment(enum.leadingComments)
-            append("\n${enum.internalModifier()}enum class ${enum.kname} {")
-
-            enum.elements.forEachIndexed { index, it ->
-                printKotlinComment(enum.elementComments[it]!!, indent = "\t")
-                append("\n\t${it.snakeCase().uppercase()}")
-                if(index != enum.elements.lastIndex)
-                    append(",")
-            }
-            append("\n}\n")
-        }
-    }
-
     private fun StringBuilder.printInterface() {
         if(context.interfaces.isEmpty())
             return
@@ -165,6 +123,48 @@ class KotlinCommonPrinter(
     }
 }
 
+internal fun StringBuilder.printEnums(context: NativeModuleContext) {
+    if(context.enums.isEmpty())
+        return
+
+    printLabel("Enums")
+    context.enums.forEach { enum ->
+        printKotlinComment(enum.leadingComments)
+        append("\n${enum.internalModifier()}enum class ${enum.kname} {")
+
+        enum.elements.forEachIndexed { index, it ->
+            printKotlinComment(enum.elementComments[it]!!, indent = "\t")
+            append("\n\t${it.snakeCase().uppercase()}")
+            if(index != enum.elements.lastIndex)
+                append(",")
+        }
+        append("\n}\n")
+    }
+}
+
+internal fun StringBuilder.printCallbacks(context: NativeModuleContext) {
+    if(context.callbacks.isEmpty())
+        return
+
+    printLabel("Callbacks")
+    val maxLength = context.callbacks.maxOf { it.kname.length }
+
+    context.callbacks.forEach { callback ->
+        val name = callback.kname
+        val spaces = " ".repeat(maxLength - name.length)
+        val args = callback.args.joinToString {
+            "${it.kname}: ${it.type.toKotlinType()}"
+        }
+        val type = if(!callback.type.isVoid())
+            ": ${callback.type.toKotlinType()}"
+        else ""
+
+        printKotlinComment(callback.leadingComments)
+        append("\n${callback.internalModifier()}fun interface $name$spaces { operator fun invoke($args)$type }")
+    }
+    append("\n")
+}
+
 internal fun StringBuilder.printDictionaries(
     context: NativeModuleContext,
     expectActual: Boolean,
@@ -173,8 +173,10 @@ internal fun StringBuilder.printDictionaries(
 ) {
     if(context.dictionaries.isEmpty())
         return
-
     printLabel("Dictionaries")
+
+    val printDefaults = isCommon || !expectActual
+
     context.dictionaries.forEach { dictionary ->
         val printImpl = !expectActual || !isCommon
 
@@ -192,7 +194,7 @@ internal fun StringBuilder.printDictionaries(
 
         val fields = context.allFields[dictionary]!!
         val args = fields.joinToString {
-            "${it.kname}: ${it.type.toKotlinType()}${if(isCommon) it.getDefaultValue() else ""}"
+            "${it.kname}: ${it.type.toKotlinType()}${if(printDefaults) it.getDefaultValue() else ""}"
         }
         val argNames = fields.joinToString { it.kname }
 

@@ -13,6 +13,7 @@ class KotlinJvmPrinter(
     val expectActual: Boolean
 ) {
     private val moduleName = context.moduleName
+
     private val useJNI = context.module.jvm.useJNI
     private val useForeignApi = context.module.jvm.useForeignApi
     private val useJVMCI = context.module.jvm.useJVMCI
@@ -28,8 +29,12 @@ class KotlinJvmPrinter(
         target.parent!!.createDirectories()
         target.writeString(buildString {
             printHeader()
+            if(!expectActual) {
+                printEnums(context)
+                printCallbacks(context)
+            }
             printDictionaries(context, expectActual, isCommon = false, isJvm = true)
-            printJvmInterfaces(context)
+            printJvmInterfaces(context, expectActual)
             printFunctions()
             printInvokerInterface()
 
@@ -101,8 +106,6 @@ class KotlinJvmPrinter(
             @Throws(UnsupportedOperationException::class)
             $$loaderVisibility$${actual}fun $${syncLoadFunctionName(context)}() {
                 if(_$$isLibLoadedField) return
-                _$$isLibLoadedField = true
-                
                 val libraryPath = NativeKtUtils.resolveLibraryFile("$$moduleName")
 
         """.trimIndent())
@@ -130,6 +133,7 @@ class KotlinJvmPrinter(
         }
         appendLine("""
             
+                _$isLibLoadedField = true
             }
             
             $loaderVisibility${actual}fun ${asyncLoadFunctionName(context)}(onReady: () -> Unit) {
@@ -187,9 +191,10 @@ class KotlinJvmPrinter(
             val private = if(isInterfaceFunction) "private " else ""
 
             val args = function.args.mapIndexed { i, it ->
+                val value = if(!expectActual) it.getDefaultValue() else ""
                 if(i == 0 && function.isInterfaceOperation() && !function.isInterfaceOperationConstructor())
-                    "${it.kname}: Long"
-                else "${it.kname}: ${it.type.toKotlinType()}"
+                    "${it.kname}: Long$value"
+                else "${it.kname}: ${it.type.toKotlinType()}$value"
             }.joinToString()
             val argNames = function.args.joinToString { it.kname }
 
@@ -202,20 +207,21 @@ class KotlinJvmPrinter(
     }
 }
 
-internal fun StringBuilder.printJvmInterfaces(context: NativeModuleContext) {
+internal fun StringBuilder.printJvmInterfaces(context: NativeModuleContext, expectActual: Boolean) {
     if(context.interfaces.isEmpty())
         return
     printLabel("Interfaces")
 
-    context.interfaces.forEach(::printJvmInterface)
+    context.interfaces.forEach { printJvmInterface(it, expectActual) }
 }
 
-internal fun StringBuilder.printJvmInterface(inter: ResolvedIdlInterface) {
+internal fun StringBuilder.printJvmInterface(inter: ResolvedIdlInterface, expectActual: Boolean) {
     val name = inter.kname
+    val actual = if(expectActual) "actual " else ""
 
     appendLine("""
         
-        ${inter.internalModifier()}actual class $name(m: Unit, ptr: Long): NativeKtRcObject(ptr, ::_interface${name}Free) {
+        ${inter.internalModifier()}${actual}class $name(m: Unit, ptr: Long): NativeKtRcObject(ptr, ::_interface${name}Free) {
             @Suppress("unused")
             private val cleaner = createCleaner(this, releaser) { it.release() }
             override fun _address(): Long = _interface${name}Address(rcPtr)
@@ -223,20 +229,20 @@ internal fun StringBuilder.printJvmInterface(inter: ResolvedIdlInterface) {
 
     inter.toOperations().forEach { operation ->
         val args = operation.args.map {
-            "${it.kname}: ${it.type.toKotlinType()}"
+            "${it.kname}: ${it.type.toKotlinType()}${if(!expectActual) it.getDefaultValue() else ""}"
         }
         val argNames = operation.args.map { it.kname }
 
         append(when {
             operation.isInterfaceOperationConstructor() ->
-                "\n\t${operation.internalModifier()}actual constructor(${args.joinToString()}): this(Unit, ${operation.kname}(${argNames.joinToString()}))"
+                "\n\t${operation.internalModifier()}${actual} constructor(${args.joinToString()}): this(Unit, ${operation.kname}(${argNames.joinToString()}))"
             operation.isInterfaceOperationFn() -> {
                 val name = operation.interfaceFunctionName().camelCase()
                 val args = args.drop(1).joinToString()
                 val argNames = argNames.toMutableList()
                     .apply { set(0, "rcPtr") }
                     .joinToString()
-                "\n\t${operation.internalModifier()}actual fun $name($args) = ${operation.kname}($argNames)"
+                "\n\t${operation.internalModifier()}${actual} fun $name($args) = ${operation.kname}($argNames)"
             }
             else -> return@forEach
         })

@@ -578,6 +578,7 @@ private fun createJsMangleMap(context: NativeModuleContext) = buildList {
             "array_${it}_free"
         )
     }
+
     // Dictionaries
     context.castedDictionaries.forEach { dictionary ->
         if(dictionary in context.toNativeDeclaration)
@@ -591,7 +592,7 @@ private fun createJsMangleMap(context: NativeModuleContext) = buildList {
     }
 
     // Callbacks
-    context.castedCallbacks.flatMapTo(this) { callback ->
+    context.callbacks.flatMapTo(this) { callback ->
         val name = callback.name.camelCase().lowercase()
         listOf("${name}_new", "${name}_id", "${name}_free")
     }

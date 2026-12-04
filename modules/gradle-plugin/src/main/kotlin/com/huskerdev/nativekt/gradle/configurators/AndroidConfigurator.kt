@@ -1,6 +1,5 @@
 package com.huskerdev.nativekt.gradle.configurators
 
-import com.android.build.api.dsl.KotlinMultiplatformAndroidLibraryExtension
 import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension
 import com.android.build.gradle.internal.tasks.factory.dependsOn
 import com.huskerdev.nativekt.*
@@ -47,10 +46,12 @@ internal fun configureAndroidSourceSet(
     }
     prepareTask.get().dependsOnProjectReload()
 
-    project.afterEvaluate {
-        val commonTask = project.tasks.findByName("prepareNatives${context.moduleName.upperCamelCase()}Common")
-            ?: throw UnsupportedOperationException("[native-kt] Something went wrong with Android initialization")
-        prepareTask.get().dependsOn(commonTask)
+    if(expectActual) {
+        project.afterEvaluate {
+            val commonTask = project.tasks.findByName("prepareNatives${context.moduleName.upperCamelCase()}Common")
+                ?: throw UnsupportedOperationException("[native-kt] Something went wrong with Android initialization")
+            prepareTask.get().dependsOn(commonTask)
+        }
     }
 
     sourceSet.kotlin.srcDir(prepareTask.map { layout.kotlinSourcesDir.file })

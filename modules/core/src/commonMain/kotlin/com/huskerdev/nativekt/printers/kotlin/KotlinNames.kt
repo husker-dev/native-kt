@@ -130,9 +130,9 @@ internal fun castToUnsigned(type: ResolvedIdlType, content: String): String {
 internal fun ResolvedIdlField.getDefaultValue(): String = when (val value = value) {
     is IdlValue.NullValue ->           " = null"
     is IdlValue.DictionaryInitValue -> " = ${(type as ResolvedIdlType.Default).declaration.kname}()"
-    is IdlValue.StringValue ->         " = \"${value.text}\""
+    is IdlValue.StringValue ->         " = \"${value.text.escapeLiteral()}\""
     is IdlValue.BooleanValue ->        " = ${value.boolValue}"
-    is IdlValue.IntValue ->            " = ${value.number}"
+    is IdlValue.IntValue ->            " = ${value.number}${if(type.isUnsigned()) "u" else ""}"
     is IdlValue.DecimalValue -> {
         var formated = value.number.toString()
         if("." !in formated)
@@ -142,4 +142,26 @@ internal fun ResolvedIdlField.getDefaultValue(): String = when (val value = valu
         " = $formated"
     }
     null -> ""
+}
+
+private fun String.escapeLiteral(): String = buildString(length) {
+    for (ch in this@escapeLiteral) {
+        when (ch) {
+            '\\' -> append("\\\\")
+            '\"' -> append("\\\"")
+            '\'' -> append("\\'")
+            '$' -> append("\\$")
+            '\n' -> append("\\n")
+            '\r' -> append("\\r")
+            '\t' -> append("\\t")
+            '\b' -> append("\\b")
+            else -> {
+                if (ch.code < 0x20 || ch.code == 0x7F) {
+                    append("\\")
+                    append("u")
+                    append(ch.code.toString(16).padStart(4, '0'))
+                } else append(ch)
+            }
+        }
+    }
 }

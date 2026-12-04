@@ -13,11 +13,17 @@ class KotlinNativePrinter(
     target: SyncPath,
     private val expectActual: Boolean
 ) {
+    private val actual = if(expectActual) "actual " else ""
+
     init {
         target.parent!!.createDirectories()
         target.writeString(buildString {
             printHeader()
             printBasicCasts()
+            if(!expectActual) {
+                printEnums(context)
+                printCallbacks(context)
+            }
             printDictionaries(context, expectActual, isCommon = false)
             printDictionaryCasts()
             printCallbacks()
@@ -27,7 +33,6 @@ class KotlinNativePrinter(
     }
 
     private fun StringBuilder.printHeader() {
-        val actual = if(expectActual) "actual " else ""
         val loaderVisibility = if(context.module.internalLoader) "internal " else ""
 
         append("""
@@ -551,7 +556,8 @@ class KotlinNativePrinter(
             val isInterface = function.isInterfaceOperation()
 
             val args = function.args.joinToString {
-                "${it.kname}: ${it.type.toKotlinType()}"
+                val value = if(!expectActual) it.getDefaultValue() else ""
+                "${it.kname}: ${it.type.toKotlinType()}$value"
             }
 
             val type = when {
@@ -662,7 +668,7 @@ class KotlinNativePrinter(
             """.trimIndent())
             append("""
 
-                ${inter.internalModifier()}actual class $name(m: Unit, rcPtr: Long): NativeKtRcObject(rcPtr, ::_interface${name}Free) {
+                ${inter.internalModifier()}${actual}class $name(m: Unit, rcPtr: Long): NativeKtRcObject(rcPtr, ::_interface${name}Free) {
                     @Suppress("unused") private val cleaner = createCleaner(releaser) { it.release() }
                     override fun _address(): Long = _interface${name}Address(rcPtr)
                     
@@ -670,20 +676,21 @@ class KotlinNativePrinter(
 
             inter.toOperations().forEach { operation ->
                 val args = operation.args.map {
-                    "${it.kname}: ${it.type.toKotlinType()}"
+                    val value = if(!expectActual) it.getDefaultValue() else ""
+                    "${it.kname}: ${it.type.toKotlinType()}$value"
                 }
                 val argNames = operation.args.map { it.kname }
 
                 append(when {
                     operation.isInterfaceOperationConstructor() ->
-                        "\n\t${operation.internalModifier()}actual constructor(${args.joinToString()}): this(Unit, ${operation.kname}(${argNames.joinToString()}))"
+                        "\n\t${operation.internalModifier()}${actual}constructor(${args.joinToString()}): this(Unit, ${operation.kname}(${argNames.joinToString()}))"
                     operation.isInterfaceOperationFn() -> {
                         val args = args.drop(1).joinToString()
                         val argNames = argNames.toMutableList()
                             .apply { set(0, "rcPtr") }
                             .joinToString()
                         val name = operation.interfaceFunctionName().camelCase()
-                        "\n\t${operation.internalModifier()}actual fun ${name}($args) = ${operation.kname}($argNames)"
+                        "\n\t${operation.internalModifier()}${actual}fun ${name}($args) = ${operation.kname}($argNames)"
                     }
                     else -> return@forEach
                 })

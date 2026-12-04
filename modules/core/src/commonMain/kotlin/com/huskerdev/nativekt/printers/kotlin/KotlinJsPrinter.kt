@@ -22,6 +22,10 @@ class KotlinJsPrinter(
         target.writeString(buildString {
             printHeader()
             printBasicCasts()
+            if(!expectActual) {
+                printEnums(context)
+                printCallbacks(context)
+            }
             printCallbacks()
             printModuleApi()
             printDictionaries(context, expectActual, isCommon = false)
@@ -82,8 +86,10 @@ class KotlinJsPrinter(
                 throw UnsupportedOperationException("Synchronous library loading is not supported in JS")
                 
             $loaderVisibility${actual}fun ${asyncLoadFunctionName(context)}(onReady: () -> Unit) {
-                if($isLibLoadedField) 
+                if($isLibLoadedField) {
+                    onReady()
                     return
+                }
                 
         """.trimIndent())
 
@@ -110,11 +116,11 @@ class KotlinJsPrinter(
                 appendLine("""
                     _lib.default().then {
                         _module = it
-                        _$isLibLoadedField = true
                 """.replaceIndent("\t"))
-                if(context.callbacks.isNotEmpty())
+                if(context.hasCallback)
                     append("\t\t_initializeCallbacks()\n")
                 appendLine("""
+                        _$isLibLoadedField = true
                         onReady()
                         _lib
                     }
@@ -448,7 +454,9 @@ class KotlinJsPrinter(
                     _equals
                     _free
             """.trimIndent())
-            context.castedCallbacks.joinTo(this, "") { "\n\t_invoke${it.kname}" }
+            context.castedCallbacks
+                .filter { it in context.toNativeDeclaration }
+                .joinTo(this, "") { "\n\t_invoke${it.kname}" }
             append("\n}\n")
         }
 
@@ -855,7 +863,8 @@ class KotlinJsPrinter(
             val isInterface = function.isInterfaceOperation()
 
             val args = function.args.joinToString {
-                "${it.kname}: ${it.type.toKotlinType(rawInterfaceAsInt = true)}"
+                val value = if(!expectActual) it.getDefaultValue() else ""
+                "${it.kname}: ${it.type.toKotlinType(rawInterfaceAsInt = true)}$value"
             }
 
             val type = when {
@@ -982,7 +991,7 @@ class KotlinJsPrinter(
 
             append("""
                 
-                ${inter.internalModifier()}actual class $name internal constructor(m: JsAny, val _ptr: Int): NativeKtRcObject(_ptr.toLong(), { _interface${name}Free(it.toInt()) }) {
+                ${inter.internalModifier()}${actual}class $name internal constructor(m: JsAny, val _ptr: Int): NativeKtRcObject(_ptr.toLong(), { _interface${name}Free(it.toInt()) }) {
                     @Suppress("unused", "UNCHECKED_CAST_TO_EXTERNAL_INTERFACE", "unchecked_cast") 
                     private val cleaner = _createCleaner(this.toJsReference(), releaser.toJsReference()) {
                         (it as JsReference<AtomicHandleReleaser<Long>>).get().release()
@@ -993,21 +1002,22 @@ class KotlinJsPrinter(
 
             inter.toOperations().forEach { operation ->
                 val args = operation.args.map {
-                    "${it.kname}: ${it.type.toKotlinType()}"
+                    val value = if(!expectActual) it.getDefaultValue() else ""
+                    "${it.kname}: ${it.type.toKotlinType()}$value"
                 }
                 val argNames = operation.args.map { it.kname }
                 val kname = operation.kname
 
                 append(when {
                     operation.isInterfaceOperationConstructor() ->
-                        "\n\t${operation.internalModifier()}actual constructor(${args.joinToString()}): this(_module, $kname(${argNames.joinToString()}))"
+                        "\n\t${operation.internalModifier()}${actual}constructor(${args.joinToString()}): this(_module, $kname(${argNames.joinToString()}))"
 
                     operation.isInterfaceOperationFn() -> {
                         val args = args.drop(1).joinToString()
                         val argNames = argNames.toMutableList()
                             .apply { set(0, "_ptr") }
                             .joinToString()
-                        "\n\t${operation.internalModifier()}actual fun ${operation.interfaceFunctionName().camelCase()}($args) = $kname($argNames)"
+                        "\n\t${operation.internalModifier()}${actual}fun ${operation.interfaceFunctionName().camelCase()}($args) = $kname($argNames)"
                     }
                     else -> return@forEach
                 })
