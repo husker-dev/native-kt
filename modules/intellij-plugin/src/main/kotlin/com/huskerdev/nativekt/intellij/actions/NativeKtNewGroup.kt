@@ -145,7 +145,6 @@ internal fun createModule(e: AnActionEvent, buildSystemPart: (String) -> String,
                     "iosSimulatorArm64",
         
                     "watchosX64",
-                    "watchosArm32",
                     "watchosArm64",
                     "watchosDeviceArm64",
                     "watchosSimulatorArm64",

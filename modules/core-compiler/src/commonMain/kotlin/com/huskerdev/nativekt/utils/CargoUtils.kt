@@ -196,7 +196,6 @@ internal fun getCargoTarget(
     TargetType.TVOS_ARM64 -> "aarch64-apple-tvos"
     TargetType.TVOS_SIMULATOR_ARM64 -> "aarch64-apple-tvos-sim"
     TargetType.TVOS_X64 -> "x86_64-apple-tvos"
-    TargetType.WATCHOS_ARM32 -> "armv7k-apple-watchos"
     TargetType.WATCHOS_ARM64 -> "arm64_32-apple-watchos"
     TargetType.WATCHOS_DEVICE_ARM64 -> "aarch64-apple-watchos"
     TargetType.WATCHOS_SIMULATOR_ARM64 -> "aarch64-apple-watchos-sim"

@@ -21,7 +21,6 @@ internal fun appleTriple(
     TargetType.TVOS_X64 -> "x86_64-apple-tvos${configuration.minTvos}-simulator"
     TargetType.WATCHOS_ARM64 -> "arm64_32-apple-watchos${configuration.minWatchos}"
     TargetType.WATCHOS_DEVICE_ARM64 -> "arm64-apple-watchos${configuration.minWatchos}"
-    TargetType.WATCHOS_ARM32 -> "armv7k-apple-watchos${configuration.minWatchos}"
     TargetType.WATCHOS_X64 -> "x86_64-apple-watchos${configuration.minWatchos}-simulator"
     TargetType.WATCHOS_SIMULATOR_ARM64 -> "arm64-apple-watchos${configuration.minWatchos}-simulator"
     else -> throw UnsupportedOperationException()
@@ -38,7 +37,6 @@ private fun getAppleSdkName(
     TargetType.TVOS_ARM64 -> "appletvos"
     TargetType.TVOS_SIMULATOR_ARM64,
     TargetType.TVOS_X64 -> "appletvsimulator"
-    TargetType.WATCHOS_ARM32,
     TargetType.WATCHOS_ARM64,
     TargetType.WATCHOS_DEVICE_ARM64 -> "watchos"
     TargetType.WATCHOS_SIMULATOR_ARM64,
@@ -76,7 +74,6 @@ internal fun swiftTarget(
     TargetType.IOS_SIMULATOR_ARM64,
     TargetType.WATCHOS_X64,
     TargetType.WATCHOS_ARM64,
-    TargetType.WATCHOS_ARM32,
     TargetType.WATCHOS_DEVICE_ARM64,
     TargetType.WATCHOS_SIMULATOR_ARM64,
     TargetType.TVOS_X64,

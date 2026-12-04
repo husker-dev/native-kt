@@ -120,7 +120,6 @@ fun KotlinMultiplatformExtension.currentNativeTargets(
             if(TargetType.MACOS_ARM64 in available)             macosArm64(configure)
             if(TargetType.IOS_ARM64 in available)               iosArm64(configure)
             if(TargetType.IOS_SIMULATOR_ARM64 in available)     iosSimulatorArm64(configure)
-            if(TargetType.WATCHOS_ARM32 in available)           throw UnsupportedOperationException("Target 'watchosArm32' is not supported")
             if(TargetType.WATCHOS_ARM64 in available)           watchosArm64(configure)
             if(TargetType.WATCHOS_DEVICE_ARM64 in available)    watchosDeviceArm64(configure)
             if(TargetType.WATCHOS_SIMULATOR_ARM64 in available) watchosSimulatorArm64(configure)

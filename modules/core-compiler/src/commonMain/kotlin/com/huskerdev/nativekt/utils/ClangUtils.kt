@@ -103,7 +103,6 @@ internal fun getClangTargetArgs(
     TargetType.TVOS_ARM64,
     TargetType.TVOS_SIMULATOR_ARM64,
     TargetType.TVOS_X64,
-    TargetType.WATCHOS_ARM32,
     TargetType.WATCHOS_ARM64,
     TargetType.WATCHOS_DEVICE_ARM64,
     TargetType.WATCHOS_SIMULATOR_ARM64,

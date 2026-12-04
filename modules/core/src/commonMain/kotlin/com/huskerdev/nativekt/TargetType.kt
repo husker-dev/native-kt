@@ -15,13 +15,13 @@ enum class TargetType(
     MACOS_ARM64("macosArm64", setOf(
         "macosArm64", "macosX64",
         "iosX64", "iosArm64", "iosSimulatorArm64",
-        "watchosX64", "watchosArm64", "watchosArm32", "watchosDeviceArm64", "watchosSimulatorArm64",
+        "watchosX64", "watchosArm64", "watchosDeviceArm64", "watchosSimulatorArm64",
         "tvosX64", "tvosArm64", "tvosSimulatorArm64"
     )),
     MACOS_X64("macosX64", setOf(
         "macosArm64", "macosX64",
         "iosX64", "iosArm64", "iosSimulatorArm64",
-        "watchosX64", "watchosArm64", "watchosArm32", "watchosDeviceArm64", "watchosSimulatorArm64",
+        "watchosX64", "watchosArm64", "watchosDeviceArm64", "watchosSimulatorArm64",
         "tvosX64", "tvosArm64", "tvosSimulatorArm64"
     )),
 
@@ -34,7 +34,6 @@ enum class TargetType(
 
     WATCHOS_X64("watchosX64"),
     WATCHOS_ARM64("watchosArm64"),
-    WATCHOS_ARM32("watchosArm32"),
     WATCHOS_DEVICE_ARM64("watchosDeviceArm64"),
     WATCHOS_SIMULATOR_ARM64("watchosSimulatorArm64"),
 

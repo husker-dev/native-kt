@@ -170,7 +170,7 @@ private fun getTargetType(
         KotlinPlatformType.js -> TargetType.JS
         KotlinPlatformType.wasm -> TargetType.WASM_JS
         KotlinPlatformType.androidJvm -> TargetType.ANDROID
-        KotlinPlatformType.native -> when((target as KotlinNativeTarget).konanTarget) {
+        KotlinPlatformType.native -> when(val target = (target as KotlinNativeTarget).konanTarget) {
             KonanTarget.MINGW_X64 -> TargetType.MINGW_X64
 
             KonanTarget.MACOS_ARM64 -> TargetType.MACOS_ARM64
@@ -178,7 +178,6 @@ private fun getTargetType(
 
             KonanTarget.LINUX_X64 -> TargetType.LINUX_X64
             KonanTarget.LINUX_ARM64 -> TargetType.LINUX_ARM64
-            KonanTarget.LINUX_ARM32_HFP -> throw UnsupportedOperationException("LINUX_ARM32_HFP is unsupported")
 
             KonanTarget.IOS_X64 -> TargetType.IOS_X64
             KonanTarget.IOS_ARM64 -> TargetType.IOS_ARM64
@@ -186,7 +185,6 @@ private fun getTargetType(
 
             KonanTarget.WATCHOS_X64 -> TargetType.WATCHOS_X64
             KonanTarget.WATCHOS_ARM64 -> TargetType.WATCHOS_ARM64
-            KonanTarget.WATCHOS_ARM32 -> TargetType.WATCHOS_ARM32
             KonanTarget.WATCHOS_DEVICE_ARM64 -> TargetType.WATCHOS_DEVICE_ARM64
             KonanTarget.WATCHOS_SIMULATOR_ARM64 -> TargetType.WATCHOS_SIMULATOR_ARM64
 
@@ -198,6 +196,8 @@ private fun getTargetType(
             KonanTarget.ANDROID_X86 -> TargetType.ANDROID_NATIVE_X86
             KonanTarget.ANDROID_ARM32 -> TargetType.ANDROID_NATIVE_ARM32
             KonanTarget.ANDROID_ARM64 -> TargetType.ANDROID_NATIVE_ARM64
+
+            else -> throw UnsupportedOperationException("${target.name} is not supported.")
         }
     }
 }

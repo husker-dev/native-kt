@@ -309,7 +309,7 @@ class NativeKtUpdateService(
                     "macosArm64", "macosX64",
                     "linuxArm64", "linuxX64",
                     "iosArm64", "iosX64", "iosSimulatorArm64",
-                    "watchosX64", "watchosArm32", "watchosArm64",
+                    "watchosX64", "watchosArm64",
                     "watchosDeviceArm64", "watchosSimulatorArm64",
                     "tvosX64", "tvosArm64", "tvosSimulatorArm64",
                     "androidNativeX64", "androidNativeX86",
