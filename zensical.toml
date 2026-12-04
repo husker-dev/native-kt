@@ -32,7 +32,8 @@ nav = [
             ]},
         ]}
     ]},
-    {"Example" = "example.md"}
+    {"Example" = "example.md"},
+    {"Benchmark" = "benchmark.md"}
 ]
 
 # Theme colors
