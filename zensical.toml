@@ -1,7 +1,7 @@
 [project]
 site_name = "native-kt"
 site_url = "https://husker-dev.github.io/native-kt/"
-site_description = "Gradle plugin for convenient C/C++ integration into a Kotlin Multiplatform project."
+site_description = "Native code integration for Kotlin Multiplatform."
 site_author = "Nikita Shtengauer"
 repo_url = "https://github.com/husker-dev/native-kt"
 repo_name = "husker-dev/native-kt"
