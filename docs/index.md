@@ -19,13 +19,13 @@ native-kt
 
 [//]: # (Sub title text)
 <p style="text-align:center">
-Convenient C/C++ integration with Kotlin Multiplatform
+Native code integration for Kotlin Multiplatform
 </p>
 
 [//]: # (Buttons)
 <div style="display:flex" markdown>
 
-[Learn more](overview){ .md-button .md-button--primary }
+[Learn more](documentation/overview.md){ .md-button .md-button--primary }
 [:simple-github: &nbsp; Sources](https://github.com/husker-dev/native-kt){ .md-button }
 
 </div>
@@ -34,21 +34,21 @@ Convenient C/C++ integration with Kotlin Multiplatform
 [//]: # (Cards)
 <div class="grid cards" markdown>
 
--  :simple-kotlin: &nbsp;  **All Platforms** 
+-   :material-code-braces: &nbsp; **Languages**
+
+    ---
+
+    C, C++, Rust, Swift, Objective-C
+
+-  :simple-kotlin: &nbsp;  **Multiplatform** 
 
     ---
 
     JVM, Native, JS, Wasm and Android
 
--   :simple-cmake: &nbsp; **CMake**
-
-    ---
-
-    Build C/C++ with well-known tool
-
 -   :simple-intellijidea: &nbsp; **IDEA Plugin**
 
     ---
 
-    Tooling plugin with syntax highlighting and icons
+    Tooling plugin with syntax highlighting and utils
 </div>

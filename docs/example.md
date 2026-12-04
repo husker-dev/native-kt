@@ -1,12 +1,14 @@
-
 # Step-by-step example
 
+This example shows how to create a Kotlin application from scratch that calls C code to print "Hello World" to the console.
+
 ### 1. Prepare system
-Follow [these](requirements) instructions to prepare your system for native compilations.
+
+Use JDK 17 or newer for Gradle. Install CMake 3.24 or newer and a Clang toolchain for your host.
 
 ### 2. Project creation
 
-Create new Kotlin project in IDEA
+Create a new Kotlin project in IntelliJ IDEA.
 
 1. Select Gradle as a build system
 2. Select Kotlin as a Gradle DSL
@@ -17,21 +19,22 @@ Create new Kotlin project in IDEA
 ### 3. Reconfigure to Multiplatform (optional)
 
 !!! note
-    By default, IDEA creates a Kotlin/JVM project. 
+    By default, IDEA creates a Kotlin/JVM project.
     Since the plugin supports Multiplatform, further examples will use it.
-    
+
     You can skip this step to use only Kotlin/JVM.
 
-#### In build.gradle.kts:
+#### In `build.gradle.kts`
 
 1. Change `kotlin("jvm")` to `kotlin("multiplatform")`
 2. Remove `dependencies {}` and `tasks.test {}` blocks
 3. Clean `kotlin {}` block and add `jvm()`
 
-Minimal Multiplatform `build.gradle.kts` will look like this:
-```kotlin
+A minimal Multiplatform build looks like this.
+
+```kotlin title="build.gradle.kts"
 plugins {
-    kotlin("multiplatform") version "2.3.20"
+    kotlin("multiplatform") version "2.4.21"
 }
 
 group = "org.example"
@@ -46,57 +49,125 @@ kotlin {
 }
 ```
 
-#### In Project:
+#### In the project
 
-Clean content in `src` and create `commonMain/kotlin/` directory
+Create the `src/commonMain/kotlin/` directory.
 
+### 4. Create and register the native module
 
-### 4. Declare natives
+In the directory that contains `build.gradle.kts`, create `natives/myNatives/` with the following files.
 
-Add `native-kt` plugin:
-```kotlin
-plugins {
-    // ...
-    id("com.huskerdev.native-kt") version "2.0.2"
+```toml title="natives/myNatives/nativekt.toml"
+# $scheme:nativekt
+
+[description]
+name = "myNatives"
+api_file = "api.ndl"
+
+[cmake]
+project_dir = "."
+language = "c"
+
+[kotlin]
+package = "natives.myNatives"
+
+[jvm]
+backends = ["jni", "foreign", "jvmci"]
+
+[compilation]
+common_target = "common"
+targets = ["jvm"]
+```
+
+For a Kotlin/JVM-only project, change `common_target` to `"jvm"`. Keep `targets = ["jvm"]`.
+
+Declare the function in NDL. The same declaration produces `helloWorld()` in Kotlin and `hello_world()` in C.
+
+```webidl title="natives/myNatives/api.ndl"
+namespace global {
+    void hello_world();
+};
+```
+
+Implement the function using the generated header.
+
+```c title="natives/myNatives/src/hello.c"
+#include <nativekt.h>
+#include <stdio.h>
+
+void hello_world(void) {
+    puts("Hello from C!");
+    fflush(stdout);
 }
 ```
 
-Declare new native project `myNatives` and disable `useForeignApi` (for JDK < 23):
-```kotlin
-kotlin {
-    // ...
+Add the CMake integration and configure the library target.
+
+```cmake title="natives/myNatives/CMakeLists.txt"
+cmake_minimum_required(VERSION 3.24)
+project(myNatives LANGUAGES C)
+
+include(FetchContent)
+FetchContent_Declare(nativekt
+    GIT_REPOSITORY https://github.com/husker-dev/native-kt-cmake.git
+    GIT_TAG <version>
+)
+FetchContent_MakeAvailable(nativekt)
+
+add_library(myNatives OBJECT src/hello.c)
+nativekt_configure(myNatives "nativekt.toml")
+```
+
+Add the native-kt Gradle plugin alongside the existing Kotlin plugin and register the directory with `natives.add`. Use the same native-kt release for the Gradle plugin version and the CMake tag. See [Kotlin configuration](documentation/kotlin/configuration.md#add-the-gradle-plugin) and [CMake integration](documentation/build_systems/cmake.md#add-native-kt).
+
+```kotlin title="build.gradle.kts"
+plugins {
+    // Keep the existing Kotlin plugin declaration here.
+    id("com.huskerdev.native-kt") version "<version>"
 }
 
 natives {
-    useForeignApi = false
-    
-    create("myNatives")
+    add("myNatives")
 }
 ```
 
-Synchronize Gradle and call task:
-```sh
-:cmakeInitMyNatives
-```
+Sync Gradle in IDEA. Gradle generates the Kotlin bindings and builds the native library when the run task needs it.
 
-### 5. Call function
+### 5. Call the C function from Kotlin
 
-Create Kotlin file and write main function:
+Save this as `src/jvmMain/kotlin/Main.kt` for Multiplatform or `src/main/kotlin/Main.kt` for a Kotlin/JVM-only project.
 
-```kotlin
+```kotlin title="Main.kt"
+import natives.myNatives.helloWorld
+import natives.myNatives.loadLibMyNativesSync
 
-import natives.myNatives.*
-
-suspend fun main() {
-    // Load library
-    loadMyNatives()
-    
-    // Call
+fun main() {
+    loadLibMyNativesSync()
     helloWorld()
 }
 ```
 
-### Further development.
+For Multiplatform, run the JVM target from the project directory.
 
-You can now edit the `natives/myNatives/api.ndl` file, sync Gradle to generate code, 
-and use it.
+```sh
+./gradlew jvmRun -PjvmRun.mainClass=MainKt
+```
+
+For Kotlin/JVM only, add `application` to the `plugins` block and set the main class in `build.gradle.kts`.
+
+```kotlin title="build.gradle.kts"
+application {
+    mainClass = "MainKt"
+}
+```
+
+Then run `./gradlew run`.
+
+The program prints `Hello from C!`.
+
+### Further development
+
+Edit `api.ndl` to add or change declarations, then update the C implementation to match the generated header. Run the application again to regenerate the bindings during the build.
+
+!!! tip "IntelliJ IDEA"
+    Install the [native-kt IDEA plugin](documentation/overview.md#idea-plugin) for NDL highlighting and formatting, completion in `nativekt.toml`, and automatic binding updates for CMake projects when you edit the NDL file.

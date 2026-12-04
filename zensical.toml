@@ -8,22 +8,29 @@ repo_name = "husker-dev/native-kt"
 nav = [
     {"Home" = "index.md"},
     {"Documentation" = [
-        {"Overview" = "overview.md"},
-        {"Project" = [
-            {"Requirements" = "requirements.md"},
-            {"Gradle configuration" = "project_configuration.md"},
-            {"Natives declaration" = "natives_declaration.md"},
+        {"Overview" = "documentation/overview.md"},
+        {"Configuration" = "documentation/configuration.md"},
+        {"NDL File" = "documentation/ndl_file.md"},
+        {"Memory model" = "documentation/memory_model.md"},
+        {"Critical" = "documentation/critical.md"},
+        {"Kotlin Multiplatform" = [
+            {"Configuration" = "documentation/kotlin/configuration.md"},
+            {"Publishing" = "documentation/kotlin/publishing.md"},
         ]},
-        {"Code" = [
-            {"NDL file" = "ndl_file.md"},
-            {"Kotlin code" = "kotlin_file.md"},
-            {"C header" = "c_header.md"}
-        ]},
-        {"Details" = [
-            {"Memory model" = "memory_model.md"},
-            {"Critical" = "critical.md"},
-            {"Publishing" = "publishing.md"},
-        ]},
+        {"Natives" = [
+            {"Build systems" = [
+                {"Cargo" = "documentation/build_systems/cargo.md"},
+                {"CMake" = "documentation/build_systems/cmake.md"},
+                {"SPM" = "documentation/build_systems/spm.md"}
+            ]},
+            {"Language APIs" = [
+                {"Rust" = "documentation/api/rust.md"},
+                {"C" = "documentation/api/c.md"},
+                {"C++" = "documentation/api/cpp.md"},
+                {"Objective-C" = "documentation/api/objc.md"},
+                {"Swift" = "documentation/api/swift.md"},
+            ]},
+        ]}
     ]},
     {"Example" = "example.md"}
 ]
