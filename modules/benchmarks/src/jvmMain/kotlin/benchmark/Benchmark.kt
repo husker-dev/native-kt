@@ -47,86 +47,86 @@ open class NativeKtBenchmark {
     // native-kt (JNI)
 
     @Benchmark
-    open fun nativekt_jni_empty() =
+    open fun nativekt_jni_empty(): Unit =
         callJni()
 
     @Benchmark
-    open fun nativekt_jni_add() =
+    open fun nativekt_jni_add(): Int =
         callJniAdd(a, b)
 
     @Benchmark
-    open fun nativekt_jni_string() =
+    open fun nativekt_jni_string(): Unit =
         callJniString("test")
 
     @Benchmark
-    open fun nativekt_jni_critical_string() =
+    open fun nativekt_jni_critical_string(): Unit =
         callCriticalJniString("test")
 
     // native-kt (Foreign)
 
     @Benchmark
-    open fun nativekt_foreign_empty() =
+    open fun nativekt_foreign_empty(): Unit =
         callForeign()
 
     @Benchmark
-    open fun nativekt_foreign_add() =
+    open fun nativekt_foreign_add(): Int =
         callForeignAdd(a, b)
 
     @Benchmark
-    open fun nativekt_foreign_string() =
+    open fun nativekt_foreign_string(): Unit =
         callForeignString("test")
 
     @Benchmark
-    open fun nativekt_foreign_critical_empty() =
+    open fun nativekt_foreign_critical_empty(): Unit =
         callCriticalForeign()
 
     @Benchmark
-    open fun nativekt_foreign_critical_add() =
+    open fun nativekt_foreign_critical_add(): Int =
         callCriticalForeignAdd(a, b)
 
     @Benchmark
-    open fun nativekt_foreign_critical_string() =
+    open fun nativekt_foreign_critical_string(): Unit =
         callCriticalForeignString("test")
 
     // native-kt (JVMCI)
 
     @Benchmark
-    open fun nativekt_jvmci_empty() =
+    open fun nativekt_jvmci_empty(): Unit =
         callCriticalJvmci()
 
     @Benchmark
-    open fun nativekt_jvmci_add() =
+    open fun nativekt_jvmci_add(): Int =
         callCriticalJvmciAdd(a, b)
 
     @Benchmark
-    open fun nativekt_jvmci_string() =
+    open fun nativekt_jvmci_string(): Unit =
         callCriticalJvmciString("test")
 
     // Gobley/UniFFI
 
     @Benchmark
-    open fun gobley_empty() =
+    open fun gobley_empty(): Unit =
         empty()
 
     @Benchmark
-    open fun gobley_add() =
+    open fun gobley_add(): Int =
         addNumbers(a, b)
 
     @Benchmark
-    open fun gobley_string() =
+    open fun gobley_string(): Unit =
         passString("test")
 
     // BoltFFI
 
     @Benchmark
-    open fun boltffi_empty() =
+    open fun boltffi_empty(): Unit =
         BoltFFI.empty()
 
     @Benchmark
-    open fun boltffi_add() =
+    open fun boltffi_add(): Int =
         BoltFFI.addNumbers(a, b)
 
     @Benchmark
-    open fun boltffi_string() =
+    open fun boltffi_string(): Unit =
         BoltFFI.passString("test")
 }

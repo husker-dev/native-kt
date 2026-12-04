@@ -29,7 +29,7 @@ object NativeKtUtils {
     private var findNativeMethod1: Method? = null
 
     /***
-     * @return true if can use "addExports" function
+     * @return true if we can use "addExports" function
      */
     fun isAutoExportEnabled(): Boolean =
         System.getProperty("nativekt.jvm.autoExport", "true") != "false" &&

@@ -1,5 +1,3 @@
-@file:Suppress("CanSealedSubClassBeObject")
-
 package com.huskerdev.nativekt
 
 import com.akuleshov7.ktoml.TomlInputConfig
@@ -138,7 +136,6 @@ enum class Language(
     SWIFT("swift")
 }
 
-@Suppress("unused")
 enum class JsTarget {
     WEB,
     NODE
@@ -148,7 +145,6 @@ enum class JsTarget {
 //     Debug
 // ==============
 
-@Suppress("unused")
 enum class DebugKind {
     PRINT_EXEC,
     PRINT_LINKER_OPTIONS

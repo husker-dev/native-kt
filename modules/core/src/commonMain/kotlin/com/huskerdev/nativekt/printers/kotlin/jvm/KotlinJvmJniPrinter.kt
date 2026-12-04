@@ -82,7 +82,7 @@ class KotlinJvmJniPrinter(
             append("\n${indent2}System.setProperty(\"nativekt.${context.moduleName}.$key\", $value)")
         }
         append("\n${indent2}System.$loadFunc(libraryPath)")
-        props.forEach { (key, _) ->
+        props.forEach { [key, _] ->
             append("\n${indent2}System.clearProperty(\"nativekt.${context.moduleName}.$key\")")
         }
 

@@ -1,6 +1,5 @@
 package com.huskerdev.nativekt
 
-@Suppress("unused")
 enum class TargetType(
     val kotlinTarget: String,
     val compiles: Set<String> = setOf(kotlinTarget)

@@ -52,7 +52,7 @@ internal fun globalizeMachOSymbols(file: SyncPath, symbols: List<String>) {
 
         // Skip if already external
         if (nType and 0x01 != 0) continue
-        if (nStrx < 1 || nStrx >= strsize) continue
+        if (nStrx !in 1 until strsize) continue
 
         // Read null-terminated symbol name from string table
         val nameStart = stroff + nStrx

@@ -3,7 +3,6 @@ package com.huskerdev.nativekt.intellij.ndl.lexer
 import com.huskerdev.nativekt.NdlEnv
 import com.huskerdev.webidl.lexer.WebIDLLexer
 import com.intellij.lexer.LexerBase
-import com.intellij.openapi.diagnostic.Logger
 import com.intellij.psi.tree.IElementType
 
 class NdlLexer: LexerBase() {

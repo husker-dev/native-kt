@@ -45,7 +45,7 @@ mod bindings {
 }
 ```
 
-The string passed to `include_source!` is the [module name](../configuration.md#description) converted to snake case. It matches the generated source file. See [Rust API](../api/rust.md) for what to implement.
+The string passed to `include_source!` is the [module name](../configuration.md) converted to snake case. It matches the generated source file. See [Rust API](../api/rust.md) for what to implement.
 
 ## `nativekt.toml` settings
 

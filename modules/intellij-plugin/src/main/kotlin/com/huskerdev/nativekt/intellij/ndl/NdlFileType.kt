@@ -7,7 +7,6 @@ import javax.swing.Icon
 
 class NdlFileType private constructor() : LanguageFileType(NdlLanguage.INSTANCE) {
     companion object {
-        @Suppress("unused")
         @JvmStatic
         val INSTANCE = NdlFileType()
     }

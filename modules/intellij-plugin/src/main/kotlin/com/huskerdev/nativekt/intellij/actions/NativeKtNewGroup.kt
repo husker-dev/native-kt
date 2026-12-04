@@ -1,12 +1,6 @@
 package com.huskerdev.nativekt.intellij.actions
 
 import com.huskerdev.nativekt.NativeKtInfo
-import com.huskerdev.nativekt.NativeModuleContext
-import com.huskerdev.nativekt.createContext
-import com.huskerdev.nativekt.parseModuleFromToml
-import com.huskerdev.nativekt.printers.c.CApiHeaderPrinter
-import com.huskerdev.nativekt.printers.cpp.CppApiHeaderPrinter
-import com.huskerdev.stdlibx.fs.SyncPath
 import com.intellij.ide.projectView.ProjectView
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction

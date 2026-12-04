@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalWasmDsl::class, ExperimentalKotlinGradlePluginApi::class)
+@file:OptIn(ExperimentalKotlinGradlePluginApi::class)
 @file:Suppress("UnstableApiUsage")
 
 import com.android.build.api.withAndroid
@@ -69,7 +69,6 @@ kotlin {
         iosArm64()
         iosSimulatorArm64()
 
-        watchosArm32()
         watchosArm64()
         watchosDeviceArm64()
         watchosSimulatorArm64()

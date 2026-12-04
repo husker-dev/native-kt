@@ -1,5 +1,3 @@
-@file:Suppress("JavaDefaultMethodsNotOverriddenByDelegation")
-
 package com.huskerdev.nativekt.gradle
 
 import com.huskerdev.nativekt.DebugKind

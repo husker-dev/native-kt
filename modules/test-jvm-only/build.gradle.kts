@@ -1,6 +1,5 @@
 import com.huskerdev.nativekt.gradle.NativeKtCompileTask
 import com.huskerdev.nativekt.gradle.NativeKtPrepareTask
-import com.huskerdev.nativekt.gradle.configurators.PrepareNativesCommon
 
 plugins {
     alias(libs.plugins.kotlin.jvm)

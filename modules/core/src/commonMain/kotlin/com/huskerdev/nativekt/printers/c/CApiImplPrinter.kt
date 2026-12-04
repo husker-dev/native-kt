@@ -4,7 +4,6 @@ import com.huskerdev.nativekt.*
 import com.huskerdev.nativekt.printers.kotlin.toKotlinType
 import com.huskerdev.nativekt.utils.*
 import com.huskerdev.stdlibx.fs.SyncPath
-import com.huskerdev.stdlibx.systemLineSeparator
 import com.huskerdev.webidl.*
 import com.huskerdev.webidl.resolver.*
 

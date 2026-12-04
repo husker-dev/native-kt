@@ -71,8 +71,6 @@ abstract class NativeKtPlugin: Plugin<Project> {
 /**
  * Loads JS and WASM (web)
  */
-@OptIn(ExperimentalWasmDsl::class)
-@Suppress("unused")
 fun KotlinMultiplatformExtension.webTargets(
     configure: KotlinJsTargetDsl.() -> Unit = {}
 ) {
@@ -85,7 +83,6 @@ fun KotlinMultiplatformExtension.webTargets(
  * Loads Kotlin/Native desktop target for
  * the current platform: MinGW, Linux or macOS.
  */
-@Suppress("unused")
 fun KotlinMultiplatformExtension.currentNativeDesktopTargets(
     configure: KotlinNativeTarget.() -> Unit = {}
 ) = currentNativeTargets(listOf(
@@ -105,7 +102,6 @@ fun KotlinMultiplatformExtension.currentNativeTargets(
         TargetType.MACOS_ARM64,
         TargetType.IOS_ARM64,
         TargetType.IOS_SIMULATOR_ARM64,
-        TargetType.WATCHOS_ARM32,
         TargetType.WATCHOS_ARM64,
         TargetType.WATCHOS_DEVICE_ARM64,
         TargetType.WATCHOS_SIMULATOR_ARM64,
@@ -124,7 +120,7 @@ fun KotlinMultiplatformExtension.currentNativeTargets(
             if(TargetType.MACOS_ARM64 in available)             macosArm64(configure)
             if(TargetType.IOS_ARM64 in available)               iosArm64(configure)
             if(TargetType.IOS_SIMULATOR_ARM64 in available)     iosSimulatorArm64(configure)
-            if(TargetType.WATCHOS_ARM32 in available)           watchosArm32(configure)
+            if(TargetType.WATCHOS_ARM32 in available)           throw UnsupportedOperationException("Target 'watchosArm32' is not supported")
             if(TargetType.WATCHOS_ARM64 in available)           watchosArm64(configure)
             if(TargetType.WATCHOS_DEVICE_ARM64 in available)    watchosDeviceArm64(configure)
             if(TargetType.WATCHOS_SIMULATOR_ARM64 in available) watchosSimulatorArm64(configure)

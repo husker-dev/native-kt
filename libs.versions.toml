@@ -1,26 +1,26 @@
 [versions]
 
 # == Kotlin ==
-kotlin = "2.4.21"
-kotlin_serialization = "1.12.0"
+kotlin = "2.5.0"
+kotlin_serialization = "1.13.0"
 kotlin_coroutines = "1.11.0"
 kotlin_benchmark = "0.5.0"
 
 # == Android ==
-android_plugin = "9.5.0"
+android_plugin = "9.5.3"
 # noinspection GradleDependency
 android_test_runner = "1.2.0" # old versions to allow testing on SDK < 21
 # noinspection GradleDependency
 android_test_juint = "1.1.5"  # old versions to allow testing on SDK < 21
 
 # == Tools ==
-intellij_platform = "2.19.0"
+intellij_platform = "2.20.1"
 webidl = "1.2.0"
 stdlibx = "2.0.1"
 ktoml = "0.7.1"
 shadow = "9.6.1"
 proguard = "0.9.0"
-clikt = "5.1.0"
+clikt = "5.2.1"
 
 # == Other FFI gen ==
 gobley = "0.3.7"
@@ -52,7 +52,6 @@ clikt                   = { module = "com.github.ajalt.clikt:clikt", version.ref
 
 kotlin-multiplatform         = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-jvm                   = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
-kotlin-js                    = { id = "org.jetbrains.kotlin.js", version.ref = "kotlin" }
 kotlin-android               = { id = "com.android.kotlin.multiplatform.library", version.ref = "android_plugin" }
 kotlin-serialization         = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 kotlin-atomicfu              = { id = "org.jetbrains.kotlin.plugin.atomicfu", version.ref = "kotlin" }
