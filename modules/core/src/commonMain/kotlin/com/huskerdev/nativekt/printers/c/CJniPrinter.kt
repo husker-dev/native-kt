@@ -69,7 +69,7 @@ class CJniPrinter(
                 context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
             Triple("float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
             Triple("double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin)
-        ).forEach { (name, hasToNativeCast, hasToKotlinCast) ->
+        ).forEach { [name, hasToNativeCast, hasToKotlinCast] ->
             if(!hasToNativeCast && !hasToKotlinCast) return@forEach
 
             classes += "class_${name}"
@@ -260,9 +260,9 @@ class CJniPrinter(
                     context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
                 Triple("Float" to "F", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
                 Triple("Double" to "D", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin)
-            ).forEach { (names, hasToNativeCast, hasToKotlinCast) ->
+            ).forEach { [names, hasToNativeCast, hasToKotlinCast] ->
                 if(!hasToNativeCast && !hasToKotlinCast) return@forEach
-                val (name, d) = names
+                val [name, d] = names
                 val lowerName = when (name) {
                     "Character" -> "char"
                     "Integer" -> "int"
@@ -414,8 +414,8 @@ class CJniPrinter(
                     context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
                 Triple("Float" to "float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
                 Triple("Double" to "double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin),
-            ).forEach { (names, hasToNative, hasToKotlin) ->
-                val (name, type) = names
+            ).forEach { [names, hasToNative, hasToKotlin] ->
+                val [name, type] = names
                 val lower = name.lowercase()
 
                 appendLine("\n// $name")
@@ -456,7 +456,7 @@ class CJniPrinter(
                 context.hasLongArrayToKotlin || context.hasULongArrayToKotlin),
             Triple("float", context.hasFloatArrayToNative, context.hasFloatArrayToKotlin),
             Triple("double", context.hasDoubleArrayToNative, context.hasDoubleArrayToKotlin),
-        ).forEach { (name, hasToNative, hasToKotlin) ->
+        ).forEach { [name, hasToNative, hasToKotlin] ->
             val capitalized = name.uppercaseFirstChar()
 
             val jCast = if (name == "boolean" || name == "long") "(j$name*) " else ""
@@ -546,7 +546,7 @@ class CJniPrinter(
                 context.hasLongNullableArrayToKotlin || context.hasULongNullableArrayToKotlin))
             add(Triple("Float", context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
             add(Triple("Double", context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-        }.forEach { (name, hasToNative, hasToKotlin) ->
+        }.forEach { [name, hasToNative, hasToKotlin] ->
             val lower = name.camelCase().lowercase()
 
             if (hasToNative || hasToKotlin) appendLine("\n// Array: $name")
@@ -575,8 +575,11 @@ class CJniPrinter(
                         const jint length = ${context.mangle("array_${lower}_length")}(src, nullable_elements);
     
                         const jobjectArray result = (*env)->NewObjectArray(env, length, class_$lower, NULL);
-                        for (jint i = 0; i < length; i++)
-                            (*env)->SetObjectArrayElement(env, result, i, JNI_to_kotlin_${lower}(env, ${context.mangle("array_${lower}_get")}(src, i, nullable_elements), false));
+                        for (jint i = 0; i < length; i++) {
+                            jobject element = JNI_to_kotlin_${lower}(env, ${context.mangle("array_${lower}_get")}(src, i, nullable_elements), false);
+                            (*env)->SetObjectArrayElement(env, result, i, element);
+                            (*env)->DeleteLocalRef(env, element);
+                        }
                         if (free) ${context.mangle("array_${lower}_free")}(src, nullable_elements);
                         return result;
                     }
@@ -620,6 +623,7 @@ class CJniPrinter(
                     
                     static jobject JNI_to_kotlin_$lower(JNIEnv *_env, void* src, bool free) {
                         if(src == NULL) return NULL;
+                        (*_env)->PushLocalFrame(_env, 16);
                         jobject result = (*_env)->CallStaticObjectMethod(
                 """.trimIndent())
 
@@ -638,7 +642,7 @@ class CJniPrinter(
                     
                         );
                         if (free) ${context.mangle("${lower}_free")}(src);
-                    	return result;
+                        return (*_env)->PopLocalFrame(_env, result);
                     }
                 """.trimIndent())
                 castsFunctions += "static jobject JNI_to_kotlin_$lower(JNIEnv *_env, void* src, bool free);"
@@ -691,19 +695,21 @@ class CJniPrinter(
             	const jint status = (*jvm)->GetEnv(jvm, (void**) env, JNI_VERSION_1_6);
             	if (status == JNI_EDETACHED)
             		(*jvm)->AttachCurrentThread(jvm, (void**) env, NULL);
+                else (**env)->PushLocalFrame(*env, 16);
             	return status;
             }
 
-            static void JVM_detach(const jint status) {
+            static void JVM_detach(JNIEnv *env, const jint status) {
             	if (status == JNI_EDETACHED)
             		(*jvm)->DetachCurrentThread(jvm);
+                else (*env)->PopLocalFrame(env, NULL);
             }
 
             static bool JNI_callback_equals(void* id1, void* id2) {
                 JNIEnv *_env;
                 const jint status = JVM_attach(&_env);
             	bool result = (*_env)->CallStaticBooleanMethod(_env, _class, callback_equals, id1, id2);
-                JVM_detach(status);
+                JVM_detach(_env, status);
                 return result;
             }
 
@@ -711,7 +717,7 @@ class CJniPrinter(
                 JNIEnv *_env;
                 const jint status = JVM_attach(&_env);
             	(*_env)->DeleteGlobalRef(_env, (jobject) id1);
-                JVM_detach(status);
+                JVM_detach(_env, status);
             }
         """.trimIndent())
 
@@ -748,7 +754,7 @@ class CJniPrinter(
                         JNIEnv *_env;
                         const jint status = JVM_attach(&_env);
                         $ret$expr;
-                        JVM_detach(status);
+                        JVM_detach(_env, status);
                 """.trimIndent())
                 if (!callback.type.isVoid())
                     appendLine("\treturn _result;")
