@@ -143,6 +143,25 @@ class KotlinJsPrinter(
                 }
             """.trimIndent())
         }
+
+        if(context.hasInterface) {
+            appendLine("""
+                
+                @Suppress("UNCHECKED_CAST_TO_EXTERNAL_INTERFACE", "unchecked_cast")
+                private val _finalizationRegistry = _createFinalizationRegistry {
+                    (it as JsReference<AtomicHandleReleaser<Long>>).get().release()
+                }
+                
+                private fun _createFinalizationRegistry(callback: (JsAny) -> Unit): JsAny =
+                    js("new FinalizationRegistry(callback)")
+        
+                private fun _registryRegister(registry: JsAny, target: JsReference<*>, heldValue: JsAny, token: JsAny): Unit =
+                    js("registry.register(target, heldValue, token)")
+                    
+                private fun _registryUnregister(registry: JsAny, token: JsReference<*>): Boolean =
+                    js("registry.unregister(token)")
+            """.trimIndent())
+        }
     }
 
     private fun StringBuilder.printBasicCasts() {
@@ -963,13 +982,6 @@ class KotlinJsPrinter(
             return
         printLabel("Interfaces")
 
-        appendLine("""
-            
-            @Suppress("unused")
-            private fun _createCleaner(target: JsReference<*>, heldValue: JsAny, callback: (JsAny) -> Unit): JsAny =
-                js("(function() { let registry = new FinalizationRegistry(callback); registry.register(target, heldValue); return registry; })()")
-        """.trimIndent())
-
         context.interfaces.forEach { inter ->
             val name = inter.kname
 
@@ -992,10 +1004,18 @@ class KotlinJsPrinter(
             append("""
                 
                 ${inter.internalModifier()}${actual}class $name internal constructor(m: JsAny, val _ptr: Int): NativeKtRcObject(_ptr.toLong(), { _interface${name}Free(it.toInt()) }) {
-                    @Suppress("unused", "UNCHECKED_CAST_TO_EXTERNAL_INTERFACE", "unchecked_cast") 
-                    private val cleaner = _createCleaner(this.toJsReference(), releaser.toJsReference()) {
-                        (it as JsReference<AtomicHandleReleaser<Long>>).get().release()
+                    private val _thisJsReference = this.toJsReference()
+                    private val _releaserJsReference = releaser.toJsReference()
+    
+                    init {
+                        _registryRegister(_finalizationRegistry, _thisJsReference, _releaserJsReference, _thisJsReference)
                     }
+                    
+                    ${actual}override fun close() {
+                        _registryUnregister(_finalizationRegistry, _thisJsReference)
+                        super.close();
+                    }
+                    
                     override fun _address(): Long = _interface${name}Address(_ptr).toLong()
 
             """.trimIndent())
