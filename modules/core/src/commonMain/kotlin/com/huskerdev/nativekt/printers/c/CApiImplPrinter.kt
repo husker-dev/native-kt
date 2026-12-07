@@ -132,10 +132,12 @@ class CApiImplPrinter(
                 
                 KString* _k_string_new(const char* data, _KStringNewArgs args) {
                     const int32_t size = args.size != -1 ? args.size : (data == NULL ? 0 : strlen(data));
-                    const char* actual_data = size == 0 ? NULL : data;
-                    if (args.make_copy && size > 0) {
-                        actual_data = (const char*) malloc(size);
-                        memcpy((void*) actual_data, data, size);
+                    const char* actual_data = data;
+                    if (args.make_copy) {
+                        if(size > 0) {
+                            actual_data = (const char*) malloc(size);
+                            memcpy((void*) actual_data, data, size);
+                        } else actual_data = NULL;
                     }
                     KString* result = (KString*) malloc(sizeof(KString));
                     *result = (KString) { k_string_clone, k_string_free, actual_data, size };
@@ -246,11 +248,13 @@ class CApiImplPrinter(
                     
                     $name* ${funcName}_new(const $type* elements, const int32_t length, bool make_copy) {
                         $name* result = ($name*) malloc(sizeof($name));
-                        const $type* actual_elements = length == 0 ? NULL : elements;
-                        if (make_copy && length != 0) {
-                            size_t size = sizeof($type) * length;
-                            actual_elements = (const $type*) malloc(size);
-                            memcpy((void*) actual_elements, (void*) elements, size);
+                        const $type* actual_elements = elements;
+                        if (make_copy) {
+                            if(length != 0) {
+                                size_t size = sizeof($type) * length;
+                                actual_elements = (const $type*) malloc(size);
+                                memcpy((void*) actual_elements, (void*) elements, size);
+                            } else actual_elements = NULL;
                         }
                         *result = ($name) { ${funcName}_clone, ${funcName}_free, actual_elements, length };
                         return result;
@@ -327,8 +331,7 @@ class CApiImplPrinter(
                 
                 KArray* k_array_new(const void** elements, const int32_t length) {
                     KArray* result = (KArray*) malloc(sizeof(KArray));
-                    void* actual_elements = length == 0 ? NULL : elements;
-                    *result = (KArray) { k_array_clone, k_array_free, actual_elements, length, length };
+                    *result = (KArray) { k_array_clone, k_array_free, elements, length, length };
                     return result;
                 }
                 
