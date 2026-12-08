@@ -60,6 +60,11 @@ class KotlinCommonPrinter(
         append("""
             
             /**
+             * Unloads the native library `${context.moduleName}`.
+             */
+            ${loaderVisibility}expect fun ${syncUnloadFunctionName(context)}()
+            
+            /**
              * Indicates when library `${context.moduleName}` is loaded
              */
             ${loaderVisibility}expect val ${loadFieldName(context)}: Boolean

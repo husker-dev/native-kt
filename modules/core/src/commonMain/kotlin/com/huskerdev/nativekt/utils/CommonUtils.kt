@@ -14,6 +14,9 @@ fun asyncLoadFunctionName(context: NativeModuleContext) =
 fun syncLoadFunctionName(context: NativeModuleContext) =
     "loadLib${context.moduleName.upperCamelCase()}Sync"
 
+fun syncUnloadFunctionName(context: NativeModuleContext) =
+    "unloadLib${context.moduleName.upperCamelCase()}"
+
 fun loadFieldName(context: NativeModuleContext) =
     "isLib${context.moduleName.upperCamelCase()}Loaded"
 

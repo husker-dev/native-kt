@@ -22,9 +22,9 @@ class KotlinJvmJniPrinter(
     init {
         builder.apply {
             val private = if(!isAndroid) "private " else ""
-            val parentClass = if(parentClass != null) ": $parentClass" else ""
+            val parentClassName = if(parentClass != null) ": $parentClass" else ""
 
-            append("$indent${private}class $name(libraryPath: String)$parentClass {")
+            append("$indent${private}class $name(libraryPath: String)$parentClassName {")
 
             append("\n${indent1}companion object {")
             printFunctions()
@@ -38,6 +38,12 @@ class KotlinJvmJniPrinter(
                 
                 override fun _address(name: String): Long =
                     NativeKtUtils.findAddress(name)
+            """.replaceIndent(indent1))
+
+            builder.append("""
+                
+                ${if(parentClass != null) "override " else ""}fun _close() =
+                    __unregister()
             """.replaceIndent(indent1))
 
             builder.append("\n${indent}}")
@@ -67,24 +73,24 @@ class KotlinJvmJniPrinter(
             "class" to """this::class.java.canonicalName!!.replace(".", "/")""",
             "names" to """methods.joinToString(",") { it.name }""",
             "signatures" to """methods.joinToString(",") { JniUtils.getSignature(it) }""",
-            "classes" to """classes.joinToString(",") { it.canonicalName!!.replace(".", "/") }"""
         )
         if(isAndroid) {
             props["critical"] = if (isAndroidCriticalEnabled)
                 "if(android.os.Build.VERSION.SDK_INT >= 26) \"1\" else \"0\""
             else "\"0\""
         }
-        val loadFunc = if(isAndroid) "loadLibrary" else "load"
 
         // Instance methods
         append("\n${indent1}init {\n$methodNames\n$classes\n")
         props.forEach { (key, value) ->
             append("\n${indent2}System.setProperty(\"nativekt.${context.moduleName}.$key\", $value)")
         }
-        append("\n${indent2}System.$loadFunc(libraryPath)")
+        append("\n${indent2}System.${if(isAndroid) "loadLibrary" else "load"}(libraryPath)")
         props.forEach { [key, _] ->
             append("\n${indent2}System.clearProperty(\"nativekt.${context.moduleName}.$key\")")
         }
+
+        append("\n${indent2}__register(methods.toTypedArray(), classes.toTypedArray())")
 
         // Keep utils
         if(utils.isNotEmpty()) {
@@ -194,6 +200,14 @@ class KotlinJvmJniPrinter(
         // Util functions
         var i = context.allOperations.size
         val staticFunctions = arrayListOf<String>()
+
+        // Register function
+        staticFunctions += "__register"
+        append("\n$indent2@Marker(${i++}) @JvmStatic external fun __register(methods: Array<java.lang.reflect.Method>, classes: Array<Class<*>>)")
+
+        // Unregister function
+        staticFunctions += "__unregister"
+        append("\n$indent2@Marker(${i++}) @JvmStatic external fun __unregister()")
 
         // Dictionaries
         context.castedDictionaries.forEach { dictionary ->

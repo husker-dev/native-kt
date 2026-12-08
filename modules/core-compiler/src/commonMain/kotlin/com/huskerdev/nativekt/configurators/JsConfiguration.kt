@@ -58,8 +58,8 @@ fun compileJs(
             val jsFile = layout.nativeBuildDir.resolve("nativekt_${targetName}_executable.js")
             val wasmFile = layout.nativeBuildDir.resolve("nativekt_${targetName}_executable.wasm")
 
-            // Change `nativekt_executable.wasm` references to `libname.wasm`
             jsFile.writeString(jsFile.readString()
+                // Change `nativekt_executable.wasm` references to `libname.wasm`
                 .replace(wasmFile.name, "lib${context.moduleName}.wasm")
             )
             packResult(jsFile, wasmFile)
@@ -78,10 +78,36 @@ fun compileJs(
             val jsFile = pkgDir.resolve("$libName.js")
             val wasmFile = pkgDir.resolve("${libName}_bg.wasm")
 
-            // Change `name_bg.wasm` references to `libname.wasm`
             jsFile.writeString(jsFile.readString()
+                // Change `name_bg.wasm` references to `libname.wasm`
                 .replace(wasmFile.name, "lib${context.moduleName}.wasm")
                 .replace("/* @ts-self-types=\"./$libName.d.ts\" */", "")
+
+                // Add unload function
+                .replace("export { initSync, __wbg_init as default };", """
+                    function unloadSync() {
+                        wasm = undefined;
+                        wasmInstance = undefined;
+                        wasmModule = undefined;
+                        
+                        if (typeof cachedDataViewMemory0 !== "undefined")
+                            cachedDataViewMemory0 = null;
+                            
+                        if (typeof cachedUint8ArrayMemory0 !== "undefined")
+                            cachedUint8ArrayMemory0 = null;
+                            
+                        if (typeof WASM_VECTOR_LEN !== "undefined")
+                            WASM_VECTOR_LEN = 0;
+                        
+                        if (typeof heap !== "undefined") {
+                            heap = new Array(1024).fill(undefined);
+                            heap.push(undefined, null, true, false);
+                            heap_next = heap.length;
+                        }
+                    }
+                    
+                    export { initSync, unloadSync, __wbg_init as default };
+                """.trimIndent())
             )
             packResult(jsFile, wasmFile)
         }

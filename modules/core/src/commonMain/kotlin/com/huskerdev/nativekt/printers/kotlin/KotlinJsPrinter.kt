@@ -60,19 +60,20 @@ class KotlinJsPrinter(
         when (context.language) {
             Language.RUST -> appendLine("""
                 
-                private val _module = RustLib
-                private lateinit var _wasmMemory: WebAssemblyMemory
+                private var _module: RustLib? = null
+                private var _wasmMemory: WebAssemblyMemory? = null
                 
                 private val _memory: ArrayBuffer
-                    get() = _wasmMemory.buffer
+                    get() = _wasmMemory!!.buffer
             """.trimIndent())
             else -> appendLine("""
                 
                 private val _lib = EmscriptenLib
-                private lateinit var _module: EmscriptenModule
+                private var _module: EmscriptenModule? = null
+                private var _wasmMemory: WebAssemblyMemory? = null
                 
                 private val _memory: ArrayBuffer
-                    get() = _module.wasmMemory.buffer
+                    get() = _wasmMemory!!.buffer
             """.trimIndent())
         }
 
@@ -94,28 +95,22 @@ class KotlinJsPrinter(
         """.trimIndent())
 
         when (context.language) {
-            Language.RUST -> when (context.module.js.target) {
-                JsTarget.WEB -> appendLine("""
-                    _module.default().then {
-                        _wasmMemory = it.memory
-                        _$isLibLoadedField = true
-                        onReady()
-                        it
-                    }
-                """.replaceIndent("\t"))
-                JsTarget.NODE -> appendLine("""
-                    compileWasmFromFileAsync("lib${context.moduleName}.wasm").then { wasmModule ->
-                        _wasmMemory = _module.initSync(wrapModule(wasmModule)).memory
-                        _$isLibLoadedField = true
-                        onReady()
-                        wasmModule
-                    }
-                """.replaceIndent("\t"))
-            }
+            Language.RUST -> appendLine("""
+                @Suppress("RETURN_VALUE_NOT_USED")
+                compileWasmFromFileAsync("lib${context.moduleName}.wasm").then { wasmModule ->
+                    _module = RustLib
+                    _wasmMemory = _module!!.initSync(wrapModule(wasmModule)).memory
+                    _$isLibLoadedField = true
+                    onReady()
+                    wasmModule
+                }
+            """.replaceIndent("\t"))
             else -> {
                 appendLine("""
+                    @Suppress("RETURN_VALUE_NOT_USED")
                     _lib.default().then {
                         _module = it
+                        _wasmMemory = it.wasmMemory
                 """.replaceIndent("\t"))
                 if(context.hasCallback)
                     append("\t\t_initializeCallbacks()\n")
@@ -128,6 +123,30 @@ class KotlinJsPrinter(
             }
         }
         append("}\n")
+
+        // Unload function
+        when (context.language) {
+            Language.RUST -> append("""
+                
+                $loaderVisibility${actual}fun ${syncUnloadFunctionName(context)}() {
+                    if(!_$isLibLoadedField) return
+                    _module!!.unloadSync()
+                    _module = null
+                    _wasmMemory = null
+                    _$isLibLoadedField = false
+            """.trimIndent())
+            else -> append("""
+                
+                $loaderVisibility${actual}fun ${syncUnloadFunctionName(context)}() {
+                    if(!_$isLibLoadedField) return
+                    _module = null
+                    _wasmMemory = null
+                    _$isLibLoadedField = false
+            """.trimIndent())
+        }
+        if(context.hasCallback)
+            append("\n\t_callbacks.clear()")
+        append("\n}\n")
 
         if(context.module.useCoroutines) {
             appendLine("""
@@ -152,12 +171,15 @@ class KotlinJsPrinter(
                     (it as JsReference<AtomicHandleReleaser<Long>>).get().release()
                 }
                 
+                @Suppress("UNUSED_PARAMETER")
                 private fun _createFinalizationRegistry(callback: (JsAny) -> Unit): JsAny =
                     js("new FinalizationRegistry(callback)")
         
+                @Suppress("UNUSED_PARAMETER")
                 private fun _registryRegister(registry: JsAny, target: JsReference<*>, heldValue: JsAny, token: JsAny): Unit =
                     js("registry.register(target, heldValue, token)")
-                    
+                
+                @Suppress("UNUSED_PARAMETER")
                 private fun _registryUnregister(registry: JsAny, token: JsReference<*>): Boolean =
                     js("registry.unregister(token)")
             """.trimIndent())
@@ -173,18 +195,18 @@ class KotlinJsPrinter(
                 private fun toNativeString(of: String?): Int {
                     if(of == null) return 0
                     val bytes = of.encodeToByteArray()
-                    val data = _module.alloc(bytes.size)
+                    val data = _module!!.alloc(bytes.size)
                     bytes.forEachIndexed(Int8Array(_memory, data, bytes.size)::set)
-                    return _module.string_new(data, bytes.size, false)
+                    return _module!!.string_new(data, bytes.size, false)
                 }
             """.trimIndent())
             if (context.hasStringToKotlin) appendLine("""
                 
                 private fun toKotlinString(of: Int, free: Boolean): String? {
                     if(of == 0) return null
-                    val size = _module.string_size(of)
-                    val bytes = ByteArray(size, Int8Array(_memory, _module.string_data(of), size)::get)
-                    if(free) _module.string_free(of)
+                    val size = _module!!.string_size(of)
+                    val bytes = ByteArray(size, Int8Array(_memory, _module!!.string_data(of), size)::get)
+                    if(free) _module!!.string_free(of)
                     return bytes.decodeToString()
                 }
             """.trimIndent())
@@ -210,7 +232,7 @@ class KotlinJsPrinter(
                     context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
                 Triple("Float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
                 Triple("Double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin),
-            ).forEach { (name, hasToNative, hasToKotlin) ->
+            ).forEach { [name, hasToNative, hasToKotlin] ->
                 val lower = name.lowercase()
                 val castToNative = when (name) {
                     "Boolean" -> ".toInt()"
@@ -228,14 +250,14 @@ class KotlinJsPrinter(
                     
                     private fun toNative${name}(of: $name?): Int {
                         if(of == null) return 0
-                        return _module.${lower}_new(of$castToNative)
+                        return _module!!.${lower}_new(of$castToNative)
                     }
                 """.trimIndent())
                 if(hasToKotlin) appendLine("""
                     
                     private fun toKotlin${name}(of: Int, free: Boolean): $name? {
                         if(of == 0) return null
-                        return _module.${lower}_get(of, free)$castToKotlin
+                        return _module!!.${lower}_get(of, free)$castToKotlin
                     }
                 """.trimIndent())
             }
@@ -248,38 +270,38 @@ class KotlinJsPrinter(
                 
                 private fun toNativeCharArray(of: CharArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size * Char.SIZE_BYTES)
+                    val data = _module!!.alloc(of.size * Char.SIZE_BYTES)
                     of.forEachIndexed(Uint16Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.chararray_new(data, of.size, false)
+                    return _module!!.chararray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasCharArrayToKotlin) appendLine("""
                 
                 private fun toKotlinCharArray(of: Int, free: Boolean): CharArray? {
                     if(of == 0) return null
-                    val length = _module.chararray_length(of)
-                    return CharArray(length, Uint16Array(_memory, _module.chararray_elements(of), length)::get)
-                        .also { if(free) _module.chararray_free(of) }
+                    val length = _module!!.chararray_length(of)
+                    return CharArray(length, Uint16Array(_memory, _module!!.chararray_elements(of), length)::get)
+                        .also { if(free) _module!!.chararray_free(of) }
                 }
             """.trimIndent())
             if (context.hasBooleanArrayToNative) appendLine("""
                 
                 private fun toNativeBooleanArray(of: BooleanArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size)
+                    val data = _module!!.alloc(of.size)
                     of.forEachIndexed(Int8Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.booleanarray_new(data, of.size, false)
+                    return _module!!.booleanarray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasBooleanArrayToKotlin) appendLine("""
                 
                 private fun toKotlinBooleanArray(of: Int, free: Boolean): BooleanArray? {
                     if(of == 0) return null
-                    val length = _module.booleanarray_length(of)
-                    return BooleanArray(length, Int8Array(_memory, _module.booleanarray_elements(of), length)::getBoolean)
-                        .also { if(free) _module.booleanarray_free(of) }
+                    val length = _module!!.booleanarray_length(of)
+                    return BooleanArray(length, Int8Array(_memory, _module!!.booleanarray_elements(of), length)::getBoolean)
+                        .also { if(free) _module!!.booleanarray_free(of) }
                 }
             """.trimIndent())
             if (context.hasByteArrayToNative || context.hasUByteArrayToNative ||
@@ -287,114 +309,114 @@ class KotlinJsPrinter(
                 
                 private fun toNativeByteArray(of: ByteArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size * Byte.SIZE_BYTES)
+                    val data = _module!!.alloc(of.size * Byte.SIZE_BYTES)
                     of.forEachIndexed(Int8Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.bytearray_new(data, of.size, false)
+                    return _module!!.bytearray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasByteArrayToKotlin || context.hasUByteArrayToKotlin) appendLine("""
                 
                 private fun toKotlinByteArray(of: Int, free: Boolean): ByteArray? {
                     if(of == 0) return null
-                    val length = _module.bytearray_length(of)
-                    return ByteArray(length, Int8Array(_memory, _module.bytearray_elements(of), length)::get)
-                        .also { if(free) _module.bytearray_free(of) }
+                    val length = _module!!.bytearray_length(of)
+                    return ByteArray(length, Int8Array(_memory, _module!!.bytearray_elements(of), length)::get)
+                        .also { if(free) _module!!.bytearray_free(of) }
                 }
             """.trimIndent())
             if (context.hasShortArrayToNative || context.hasUShortArrayToNative) appendLine("""
                 
                 private fun toNativeShortArray(of: ShortArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size * Short.SIZE_BYTES)
+                    val data = _module!!.alloc(of.size * Short.SIZE_BYTES)
                     of.forEachIndexed(Int16Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.shortarray_new(data, of.size, false)
+                    return _module!!.shortarray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasShortArrayToKotlin || context.hasUShortArrayToKotlin) appendLine("""
                 
                 private fun toKotlinShortArray(of: Int, free: Boolean): ShortArray? {
                     if(of == 0) return null
-                    val length = _module.shortarray_length(of)
-                    return ShortArray(length, Int16Array(_memory, _module.shortarray_elements(of), length)::get)
-                        .also { if(free) _module.shortarray_free(of) }
+                    val length = _module!!.shortarray_length(of)
+                    return ShortArray(length, Int16Array(_memory, _module!!.shortarray_elements(of), length)::get)
+                        .also { if(free) _module!!.shortarray_free(of) }
                 }
             """.trimIndent())
             if (context.hasIntArrayToNative || context.hasUIntArrayToNative || context.hasEnumArrayToNative) appendLine("""
                 
                 private fun toNativeIntArray(of: IntArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size * Int.SIZE_BYTES)
+                    val data = _module!!.alloc(of.size * Int.SIZE_BYTES)
                     of.forEachIndexed(Int32Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.intarray_new(data, of.size, false)
+                    return _module!!.intarray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasIntArrayToKotlin || context.hasUIntArrayToKotlin || context.hasEnumArrayToKotlin) appendLine("""
                 
                 private fun toKotlinIntArray(of: Int, free: Boolean): IntArray? {
                     if(of == 0) return null
-                    val length = _module.intarray_length(of)
-                    return IntArray(length, Int32Array(_memory, _module.intarray_elements(of), length)::get)
-                        .also { if(free) _module.intarray_free(of) }
+                    val length = _module!!.intarray_length(of)
+                    return IntArray(length, Int32Array(_memory, _module!!.intarray_elements(of), length)::get)
+                        .also { if(free) _module!!.intarray_free(of) }
                 }
             """.trimIndent())
             if (context.hasLongArrayToNative || context.hasULongArrayToNative) appendLine("""
                 
                 private fun toNativeLongArray(of: LongArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size * Long.SIZE_BYTES)
+                    val data = _module!!.alloc(of.size * Long.SIZE_BYTES)
                     of.forEachIndexed(BigInt64Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.longarray_new(data, of.size, false)
+                    return _module!!.longarray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasLongArrayToKotlin || context.hasULongArrayToKotlin) appendLine("""
                 
                 private fun toKotlinLongArray(of: Int, free: Boolean): LongArray? {
                     if(of == 0) return null
-                    val length = _module.longarray_length(of)
-                    return LongArray(length, BigInt64Array(_memory, _module.longarray_elements(of), length)::get)
-                        .also { if(free) _module.longarray_free(of) }
+                    val length = _module!!.longarray_length(of)
+                    return LongArray(length, BigInt64Array(_memory, _module!!.longarray_elements(of), length)::get)
+                        .also { if(free) _module!!.longarray_free(of) }
                 }
             """.trimIndent())
             if (context.hasFloatArrayToNative) appendLine("""
                 
                 private fun toNativeFloatArray(of: FloatArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size * Float.SIZE_BYTES)
+                    val data = _module!!.alloc(of.size * Float.SIZE_BYTES)
                     of.forEachIndexed(Float32Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.floatarray_new(data, of.size, false)
+                    return _module!!.floatarray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasFloatArrayToKotlin) appendLine("""
                 
                 private fun toKotlinFloatArray(of: Int, free: Boolean): FloatArray? {
                     if(of == 0) return null
-                    val length = _module.floatarray_length(of)
-                    return FloatArray(length, Float32Array(_memory, _module.floatarray_elements(of), length)::get)
-                        .also { if(free) _module.floatarray_free(of) }
+                    val length = _module!!.floatarray_length(of)
+                    return FloatArray(length, Float32Array(_memory, _module!!.floatarray_elements(of), length)::get)
+                        .also { if(free) _module!!.floatarray_free(of) }
                 }
             """.trimIndent())
             if (context.hasDoubleArrayToNative) appendLine("""
                 
                 private fun toNativeDoubleArray(of: DoubleArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
-                    val data = _module.alloc(of.size * Double.SIZE_BYTES)
+                    val data = _module!!.alloc(of.size * Double.SIZE_BYTES)
                     of.forEachIndexed(Float64Array(_memory, data, of.size)::set)
                     if(pure) return data
-                    return _module.doublearray_new(data, of.size, false)
+                    return _module!!.doublearray_new(data, of.size, false)
                 }
             """.trimIndent())
             if (context.hasDoubleArrayToKotlin) appendLine("""
                 
                 private fun toKotlinDoubleArray(of: Int, free: Boolean): DoubleArray? {
                     if(of == 0) return null
-                    val length = _module.doublearray_length(of)
-                    return DoubleArray(length, Float64Array(_memory, _module.doublearray_elements(of), length)::get)
-                        .also { if(free) _module.doublearray_free(of) }
+                    val length = _module!!.doublearray_length(of)
+                    return DoubleArray(length, Float64Array(_memory, _module!!.doublearray_elements(of), length)::get)
+                        .also { if(free) _module!!.doublearray_free(of) }
                 }
             """.trimIndent())
         }
@@ -430,15 +452,15 @@ class KotlinJsPrinter(
                     context.hasLongNullableArrayToKotlin || context.hasULongNullableArrayToKotlin))
                 add(Triple("Float", context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
                 add(Triple("Double", context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-            }.forEach { (name, hasToNativeCast, hasToKotlinCast) ->
+            }.forEach { [name, hasToNativeCast, hasToKotlinCast] ->
                 val lower = name.lowercase()
 
                 if (hasToNativeCast) appendLine("""
                     
                     private fun toNativeArrayOf${name}(of: Array<$name?>?, nullableElements: Boolean): Int {
                         if(of == null) return 0
-                        val arr = _module.array_${lower}_new(of.size, nullableElements)
-                        of.forEach { _module.array_${lower}_push(arr, toNative$name(it), nullableElements) }
+                        val arr = _module!!.array_${lower}_new(of.size, nullableElements)
+                        of.forEach { _module!!.array_${lower}_push(arr, toNative$name(it), nullableElements) }
                         return arr
                     }
                     
@@ -449,9 +471,9 @@ class KotlinJsPrinter(
                     
                     private fun toKotlinArrayOf${name}(of: Int, free: Boolean, nullableElements: Boolean): Array<$name?>? {
                         if(of == 0) return null
-                        return Array(_module.array_${lower}_length(of, nullableElements)) {
-                            toKotlin$name(_module.array_${lower}_get(of, it, nullableElements), false)
-                        }.also { if(free) _module.array_${lower}_free(of, nullableElements) }
+                        return Array(_module!!.array_${lower}_length(of, nullableElements)) {
+                            toKotlin$name(_module!!.array_${lower}_get(of, it, nullableElements), false)
+                        }.also { if(free) _module!!.array_${lower}_free(of, nullableElements) }
                     }
                     
                     @Suppress("unchecked_cast", "unused") private fun toKotlinArrayOf${name}(of: Int, free: Boolean): Array<$name>? =
@@ -466,16 +488,65 @@ class KotlinJsPrinter(
             return
         printLabel("Callbacks")
 
+        data class CallbackDesc(
+            val callback: ResolvedIdlCallbackFunction,
+            val name: String,
+            val args: String,
+            val castedArgs: String,
+            val argTypes: String,
+            val descriptor: String,
+            val hasToNative: Boolean,
+            val hasToKotlin: Boolean
+        )
+
+        val callbackDescriptions = context.castedCallbacks.map { callback ->
+            CallbackDesc(
+                callback = callback,
+                name = callback.kname,
+                args = buildList {
+                    add("_self: Int")
+                    callback.args.mapTo(this) {
+                        "${it.kname}: ${it.type.toKtJsType()}"
+                    }
+                }.joinToString(),
+                castedArgs = callback.args.joinToString {
+                    castToKotlin(it.type, it.kname, free = true)
+                },
+                argTypes = buildList {
+                    add("Int")
+                    callback.args.mapTo(this) { it.type.toKtJsType() }
+                }.joinToString(),
+                descriptor = buildString {
+                    append(callback.type.toInternalDesc())
+                    append("i")
+                    callback.args.joinTo(this, separator = "") { it.type.toInternalDesc() }
+                },
+                hasToNative = callback in context.toNativeDeclaration,
+                hasToKotlin = callback in context.toKotlinDeclaration
+            )
+        }
+
         if(context.language != Language.RUST) {
-            append("""
+            appendLine("""
                 
                 private fun _initializeCallbacks() {
-                    _equals
-                    _free
+                    _equals = _module!!.addFunction(_create_equals { self: Int, second: Int ->
+                        (toKotlinCallback<Any>(self) == toKotlinCallback(second)).toInt()
+                    }, "iii")
+                    _free = _module!!.addFunction(_create_free { self: Int ->
+                        _callbacks -= self
+                    }, "vi")
             """.trimIndent())
-            context.castedCallbacks
-                .filter { it in context.toNativeDeclaration }
-                .joinTo(this, "") { "\n\t_invoke${it.kname}" }
+            callbackDescriptions
+                .filter { it.hasToNative }
+                .forEach {
+                    val name = it.name
+                    appendLine("""
+                        _invoke$name = _module!!.addFunction(_create$name { ${it.args} ->
+                            ${castToNative(it.callback.type, "toKotlinCallback<$name>(_self)(${it.castedArgs})")}
+                        }, "${it.descriptor}")
+                    """.replaceIndent("\t"))
+                }
             append("\n}\n")
         }
 
@@ -514,62 +585,30 @@ class KotlinJsPrinter(
             else -> appendLine("""
 
                 private fun _create_equals(@Suppress("unused") callback: (Int, Int) -> Int): JsAny = js("callback")
-                private val _equals by lazy {
-                    _module.addFunction(_create_equals { self: Int, second: Int ->
-                        (toKotlinCallback<Any>(self) == toKotlinCallback(second)).toInt()
-                    }, "iii")
-                }
+                private var _equals = 0
 
                 private fun _create_free(@Suppress("unused") callback: (Int) -> Unit): JsAny = js("callback")
-                private val _free by lazy {
-                    _module.addFunction(_create_free { self: Int ->
-                        _callbacks -= self
-                    }, "vi")
-                }
+                private var _free = 0
             """.trimIndent())
         }
 
-        context.castedCallbacks.forEach { callback ->
-            val name = callback.kname
+        callbackDescriptions.forEach {
+            val name = it.name
             val lower = name.lowercase()
 
-            val args = buildList {
-                add("_self: Int")
-                callback.args.mapTo(this) {
-                    "${it.kname}: ${it.type.toKtJsType()}"
-                }
-            }.joinToString()
-
-            val castedArgs = callback.args.joinToString {
-                castToKotlin(it.type, it.kname, free = true)
-            }
-
-            if(callback in context.toNativeDeclaration) {
+            if(it.hasToNative) {
                 when (context.language) {
                     Language.RUST -> appendLine("""
                         
-                        private val _invoke$name = { $args ->
-                            ${castToNative(callback.type, "toKotlinCallback<$name>(_self)($castedArgs)")}
+                        private val _invoke$name = { ${it.args} ->
+                            ${castToNative(it.callback.type, "toKotlinCallback<$name>(_self)(${it.castedArgs})")}
                         }
                     """.trimIndent())
                     else -> {
-                        val argTypes = buildList {
-                            add("Int")
-                            callback.args.mapTo(this) { it.type.toKtJsType() }
-                        }.joinToString()
-                        val desc = buildString {
-                            append(callback.type.toInternalDesc())
-                            append("i")
-                            callback.args.joinTo(this, separator = "") { it.type.toInternalDesc() }
-                        }
                         appendLine("""
                             
-                            private fun _create$name(@Suppress("unused") callback: ($argTypes) -> ${callback.type.toKtJsType()}): JsAny = js("callback")
-                            private val _invoke$name by lazy {
-                                _module.addFunction(_create$name { $args ->
-                                    ${castToNative(callback.type, "toKotlinCallback<$name>(_self)($castedArgs)")}
-                                }, "$desc")
-                            }
+                            private fun _create$name(@Suppress("unused") callback: (${it.argTypes}) -> ${it.callback.type.toKtJsType()}): JsAny = js("callback")
+                            private var _invoke$name = 0
                         """.trimIndent())
                     }
                 }
@@ -577,17 +616,17 @@ class KotlinJsPrinter(
                     
                     private fun toNative$name(of: $name?): Int {
                         if(of == null) return 0
-                        return _module.${lower}_new(_saveCallback(of), of.hashCode(), _invoke$name, _equals, _free)
+                        return _module!!.${lower}_new(_saveCallback(of), of.hashCode(), _invoke$name, _equals, _free)
                     }
                 """.trimIndent())
             }
-            if(callback in context.toKotlinDeclaration) {
+            if(it.hasToKotlin) {
                 appendLine("""
                     
                     private fun toKotlin$name(of: Int, free: Boolean): $name? {
                         if(of == 0) return null
-                        return toKotlinCallback<$name>(_module.${lower}_id(of))
-                            .also { if(free) _module.${lower}_free(of) }
+                        return toKotlinCallback<$name>(_module!!.${lower}_id(of))
+                            .also { if(free) _module!!.${lower}_free(of) }
                     }
                 """.trimIndent())
             }
@@ -610,11 +649,9 @@ class KotlinJsPrinter(
                     
                     @JsModule("$fileName") ${if(isWasm) "" else "@JsNonModule"}
                     private external object RustLib: JsAny {
+                        fun initSync(module: JsAny): InitOutput
+                        fun unloadSync()
                 """.trimIndent())
-                appendLine(when (context.module.js.target) {
-                    JsTarget.NODE -> "\tfun initSync(module: JsAny): InitOutput"
-                    else -> "\tfun default(): Promise<InitOutput>"
-                })
             }
             else -> appendLine("""
                 
@@ -653,17 +690,17 @@ class KotlinJsPrinter(
                 context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
             Triple("Float" to "float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
             Triple("Double" to "double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin)
-        ).forEach { (names, hasToNativeCast, hasToKotlinCast) ->
-            val (type, name) = names
+        ).forEach { [names, hasToNativeCast, hasToKotlinCast] ->
+            val [type, name] = names
 
             if(hasToNativeCast) append("""
                 
                 @JsName("${jsMangle("${name}_new")}") fun ${name}_new(value: $type): Int
-            """.trimIndent())
+            """.replaceIndent("\t"))
             if(hasToKotlinCast) append("""
                 
                 @JsName("${jsMangle("${name}_get")}") fun ${name}_get(self: Int, free: Boolean): $type
-            """.trimIndent())
+            """.replaceIndent("\t"))
         }
 
         // String
@@ -702,7 +739,7 @@ class KotlinJsPrinter(
                 context.hasLongArrayToKotlin || context.hasULongArrayToKotlin))
             add(Triple("float", context.hasFloatArrayToNative, context.hasFloatArrayToKotlin))
             add(Triple("double", context.hasDoubleArrayToNative, context.hasDoubleArrayToKotlin))
-        }.forEach { (name, hasToNativeCast, hasToKotlinCast) ->
+        }.forEach { [name, hasToNativeCast, hasToKotlinCast] ->
             val name = "${name}array"
             if(hasToNativeCast) append("""
                 
@@ -745,7 +782,7 @@ class KotlinJsPrinter(
                 context.hasLongNullableArrayToKotlin || context.hasULongNullableArrayToKotlin))
             add(Triple("float", context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
             add(Triple("double", context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-        }.forEach { (name, hasToNativeCast, hasToKotlinCast) ->
+        }.forEach { [name, hasToNativeCast, hasToKotlinCast] ->
             if(hasToNativeCast) append("""
                 
                 @JsName("${jsMangle("array_${name}_new")}") fun array_${name}_new(capacity: Int, nullable_elements: Boolean): Int
@@ -843,7 +880,7 @@ class KotlinJsPrinter(
                 append("""
                     
                     private fun toNative$name(of: $name?) = of?.run {
-                        _module.${dictionary.subCFunc("new")}(
+                        _module!!.${dictionary.subCFunc("new")}(
                 """.trimIndent())
                 fields.forEachIndexed { i, it ->
                     append("\n\t\t")
@@ -863,11 +900,11 @@ class KotlinJsPrinter(
                 fields.forEachIndexed { i, it ->
                     append("\n\t\t")
                     val free = it.type.isEnumArray() && !context.language.supportsEnumIntArray
-                    append(castToKotlin(it.type, "_module.${dictionary.subFieldCFunc(it)}(of)", free = free)).append(",")
+                    append(castToKotlin(it.type, "_module!!.${dictionary.subFieldCFunc(it)}(of)", free = free)).append(",")
                     if(i == fields.lastIndex)
                         append("\n\t")
                 }
-                append(").also { if(free) _module.${dictionary.subCFunc("free")}(of) }\n}\n")
+                append(").also { if(free) _module!!.${dictionary.subCFunc("free")}(of) }\n}\n")
             }
         }
     }
@@ -905,7 +942,7 @@ class KotlinJsPrinter(
                 }
             }
 
-            val call = "_module.${function.cname}($castedArgs)"
+            val call = "_module!!.${function.cname}($castedArgs)"
 
             val casts = arrayListOf<String>()
             val releases = arrayListOf<String>()
@@ -927,7 +964,7 @@ class KotlinJsPrinter(
                                 val $native = toNativeByteArray(_${name}_bytes, pure = true)
                             """.replaceIndent("\t")
                             releases += "\n\t${if(it.type.isNullable) "if(_${it.kname}_bytes != null) " else "" }" +
-                                "_module.dealloc(_${it.kname}_native, _${it.kname}_bytes.size)"
+                                "_module!!.dealloc(_${it.kname}_native, _${it.kname}_bytes.size)"
                         }
                         it.type.isArray() ->
                         casts += "\n\tval $native = ${castToNative(it.type, name, pureArrayData = true)}"
@@ -942,7 +979,7 @@ class KotlinJsPrinter(
                             else -> throw UnsupportedOperationException(type.declaration.toString())
                         }
                         releases += "\n\t${if(it.type.isNullable) "if(${it.kname} != null) " else "" }" +
-                            "_module.dealloc(_${it.kname}_native, ${it.kname}.size * $typeSize)"
+                            "_module!!.dealloc(_${it.kname}_native, ${it.kname}.size * $typeSize)"
                     }
                 }
             }
@@ -996,8 +1033,8 @@ class KotlinJsPrinter(
                 
                 private fun toKotlin$name(ptr: Int, free: Boolean): $name? {
                     if(ptr == 0) return null
-                	return $name(_module, _interface${name}Clone(ptr))
-                        .also { if(free) _module._interface_${name.lowercase()}_free(ptr) }
+                	return $name(_module!!, _interface${name}Clone(ptr))
+                        .also { if(free) _module!!._interface_${name.lowercase()}_free(ptr) }
                 }
             """.trimIndent())
 
@@ -1013,7 +1050,7 @@ class KotlinJsPrinter(
                     
                     ${actual}override fun close() {
                         _registryUnregister(_finalizationRegistry, _thisJsReference)
-                        super.close();
+                        super.close()
                     }
                     
                     override fun _address(): Long = _interface${name}Address(_ptr).toLong()
@@ -1030,7 +1067,7 @@ class KotlinJsPrinter(
 
                 append(when {
                     operation.isInterfaceOperationConstructor() ->
-                        "\n\t${operation.internalModifier()}${actual}constructor(${args.joinToString()}): this(_module, $kname(${argNames.joinToString()}))"
+                        "\n\t${operation.internalModifier()}${actual}constructor(${args.joinToString()}): this(_module!!, $kname(${argNames.joinToString()}))"
 
                     operation.isInterfaceOperationFn() -> {
                         val args = args.drop(1).joinToString()

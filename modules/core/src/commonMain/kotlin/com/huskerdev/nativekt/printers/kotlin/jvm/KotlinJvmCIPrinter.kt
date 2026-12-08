@@ -101,6 +101,8 @@ class KotlinJvmCIPrinter(
                 
                 override fun _address(name: String): Long =
                     NativeKtUtils.findAddress(name)
+                    
+                override fun _close() = Unit
             """.replaceIndent(indent1))
 
             val nonCritical = context.allOperations

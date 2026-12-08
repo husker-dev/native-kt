@@ -28,6 +28,11 @@ class KotlinStubPrinter(
             if(context.module.useCoroutines)
                 appendLine("${loaderVisibility}actual suspend fun ${asyncLoadFunctionName(context)}(): Unit = TODO(\"Not yet implemented\")")
 
+            appendLine("""
+                
+                ${loaderVisibility}actual fun ${syncUnloadFunctionName(context)}(): Unit = TODO("Not yet implemented")
+            """.trimIndent())
+
             printOperations()
             printDictionaries(context, true, isCommon = false)
             printInterfaces()

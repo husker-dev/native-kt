@@ -102,11 +102,15 @@ class KotlinJvmPrinter(
             
             $$loaderVisibility$${actual}val $$isLibLoadedField: Boolean
                 get() = _$$isLibLoadedField
+                
+            private lateinit var libraryPath: String
             
             @Throws(UnsupportedOperationException::class)
             $$loaderVisibility$${actual}fun $${syncLoadFunctionName(context)}() {
                 if(_$$isLibLoadedField) return
-                val libraryPath = NativeKtUtils.resolveLibraryFile("$$moduleName")
+                
+                if(!::libraryPath.isInitialized)
+                    libraryPath = NativeKtUtils.resolveLibraryFile("$$moduleName")
 
         """.trimIndent())
 
@@ -147,6 +151,15 @@ class KotlinJvmPrinter(
             $loaderVisibility${actual}suspend fun ${asyncLoadFunctionName(context)}() =
                 ${syncLoadFunctionName(context)}()
         """.trimIndent())
+
+        appendLine("""
+            
+            $loaderVisibility${actual}fun ${syncUnloadFunctionName(context)}() {
+                if(!_$isLibLoadedField) return
+                $implFieldName._close()
+                _$isLibLoadedField = false
+            }
+        """.trimIndent())
     }
 
     private fun StringBuilder.printInvokerInterface() {
@@ -158,6 +171,7 @@ class KotlinJvmPrinter(
             
             private sealed interface $commonInvokerName {
                 fun _address(name: String): Long
+                fun _close()
         """.trimIndent())
 
         context.allOperations.forEach { function ->

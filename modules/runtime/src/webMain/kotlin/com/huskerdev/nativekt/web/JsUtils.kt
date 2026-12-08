@@ -3,31 +3,48 @@
 
 package com.huskerdev.nativekt.web
 
+import com.huskerdev.stdlibx.EnvironmentKind
 import kotlin.js.*
 import kotlin.math.truncate
 
 fun <T: JsAny> loadLib(lib: JsAny): Promise<T> =
     js("'__esModule' in lib ? lib.default() : lib()")
 
-private fun createReadStream(path: String): JsAny =
+private fun createStream(path: JsAny): JsAny =
     js("process.getBuiltinModule('fs').createReadStream(path)")
 
-private fun getWasmPath(name: String): String =
-    js("new URL('.', import.meta.url).pathname + name")
+private fun fetch(path: JsAny): JsAny =
+    js("fetch(path)")
+
+private fun getWasmUrl(name: String): JsAny =
+    js("new URL(name, import.meta.url)")
 
 private fun makeResponse(stream: JsAny): JsAny =
     js("new Response(stream, { headers: { 'Content-Type': 'application/wasm' } })")
 
 private fun compileWasm(response: JsAny): Promise<WebAssemblyModule> =
-    js("WebAssembly.compileStreaming(response)")
+    js("""
+        Promise.resolve(response).then(function (r) {
+            if (!r.ok) throw new Error("Wasm request failed: HTTP " + r.status);
+
+            if (r.headers.get("Content-Type") === "application/wasm" && 
+                typeof WebAssembly.compileStreaming === "function"
+            ) return WebAssembly.compileStreaming(r);
+
+            return r.arrayBuffer().then(function (bytes) {
+                return WebAssembly.compile(bytes);
+            });
+        })
+    """)
 
 fun wrapModule(mod: WebAssemblyModule): JsAny =
     js("(function(a){ return { module: mod }; })(mod)")
 
 fun compileWasmFromFileAsync(name: String): Promise<WebAssemblyModule> {
-    val stream = createReadStream(getWasmPath(name))
-    val response = makeResponse(stream)
-    return compileWasm(response)
+    val url = getWasmUrl(name)
+    return if (EnvironmentKind.current == EnvironmentKind.NODEJS)
+        compileWasm(makeResponse(createStream(url)))
+    else compileWasm(fetch(url))
 }
 
 fun Float.truncF32(): Float {

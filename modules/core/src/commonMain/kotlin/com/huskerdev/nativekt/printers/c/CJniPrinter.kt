@@ -122,7 +122,7 @@ class CJniPrinter(
             classes to "jclass",
             methods to "jmethodID",
             objects to "jobject"
-        ).forEach { (list, type) ->
+        ).forEach { [list, type] ->
             if (list.isNotEmpty()) {
                 list.chunked(4).joinTo(
                     buffer = this,
@@ -136,9 +136,6 @@ class CJniPrinter(
 
     private fun StringBuilder.printRegister() {
         printLabel("Registration")
-
-        val nextFunc = "JNI_next_function(env, names, signatures, &methods_count)"
-        val nextClass = "JNI_next_class(env, classes, &classes_count)"
 
         appendLine("""
             
@@ -169,15 +166,17 @@ class CJniPrinter(
                 return arr;
             }
             
-            static jmethodID JNI_next_function(JNIEnv* env, char** names, char** signatures, jint* index) {
-                const jmethodID result = (*env)->GetStaticMethodID(env, _class, names[*index], signatures[*index]);
+            static jmethodID JNI_next_function(JNIEnv* env, jobjectArray methods, jint* index) {
+                const jmethodID result = (*env)->FromReflectedMethod(env, (*env)->GetObjectArrayElement(env, methods, *index));
                 *index = *index + 1;
                 return result;
             }
             
-            static jclass JNI_next_class(JNIEnv* env, char** classes, jint* index) {
+            static jclass JNI_next_class(JNIEnv* env, jobjectArray classes, jint* index) {
                 fflush(stdout);
-            	const jclass result = (*env)->NewGlobalRef(env, (*env)->FindClass(env, classes[*index]));
+                const jclass local_class = (jclass) (*env)->GetObjectArrayElement(env, classes, *index);
+            	const jclass result = (*env)->NewGlobalRef(env, local_class);
+                (*env)->DeleteLocalRef(env, local_class);
             	*index = *index + 1;
             	return result;
             }
@@ -187,17 +186,17 @@ class CJniPrinter(
                 if ((*vm)->GetEnv(vm, (void**)&env, JNI_VERSION_1_6) != JNI_OK)
                     return JNI_ERR;
                 jvm = vm;
-                    
+                
                 // Get Properties
                 jclass system_class = (*env)->FindClass(env, "java/lang/System");
                 jmethodID get_prop_method = (*env)->GetStaticMethodID(env, system_class, "getProperty", "(Ljava/lang/String;)Ljava/lang/String;");
-
+                
                 // Get class
                 jstring class_name_string = (jstring) (*env)->CallStaticObjectMethod(env, system_class, get_prop_method, (*env)->NewStringUTF(env, "nativekt.${context.moduleName}.class"));
                 if(class_name_string == NULL)
-                    return JNI_VERSION_1_4;
+                    return JNI_VERSION_1_6;
                 const char* class_name = (*env)->GetStringUTFChars(env, class_name_string, JNI_FALSE);
-                _class = (*env)->NewGlobalRef(env, (*env)->FindClass(env, class_name));
+                jclass _class = (*env)->FindClass(env, class_name);
                 
                 (*env)->ReleaseStringUTFChars(env, class_name_string, class_name);
                 (*env)->DeleteLocalRef(env, class_name_string);
@@ -214,12 +213,6 @@ class CJniPrinter(
                 char** signatures = JNI_split(env, signatures_string, &signatures_count);
                 (*env)->DeleteLocalRef(env, signatures_string);
                 
-                // Get classes
-                jstring classes_string = (jstring) (*env)->CallStaticObjectMethod(env, system_class, get_prop_method, (*env)->NewStringUTF(env, "nativekt.${context.moduleName}.classes"));
-                jint classes_count = 0;
-                char** classes = JNI_split(env, classes_string, NULL);
-                (*env)->DeleteLocalRef(env, classes_string);
-                
                 // Get critical
                 jstring critical_string = (jstring) (*env)->CallStaticObjectMethod(env, system_class, get_prop_method, (*env)->NewStringUTF(env, "nativekt.${context.moduleName}.critical"));
                 bool useCritical = false;
@@ -231,17 +224,44 @@ class CJniPrinter(
                 (*env)->DeleteLocalRef(env, critical_string);
                 
                 // Register native methods
-                jint methods_count = ${context.allOperations.size};
+                jint methods_count = ${context.allOperations.size + 2};
                 void** functions = JNI_functions(useCritical);
                 JNINativeMethod* jni_methods = (JNINativeMethod*) (methods_count > 0 ? malloc(methods_count * sizeof(JNINativeMethod)) : NULL);
                 for(jint i = 0; i < methods_count; i++)
                     jni_methods[i] = (JNINativeMethod) { names[i], signatures[i], functions[i] };
                 (*env)->RegisterNatives(env, _class, jni_methods, methods_count);
                 
+                // Free
+                for(jint i = 0; i < names_count; i++)
+                    free((void*) names[i]);
+                free((void*) names);
+                for(jint i = 0; i < signatures_count; i++)
+                    free((void*) signatures[i]);
+                free((void*) signatures);
+                if(methods_count != 0) {
+                    free((void*) functions);
+                    free((void*) jni_methods);
+                }
+                return JNI_VERSION_1_6;
+            }
+        """.trimIndent())
+
+        // Register function
+        val unregisterClassRef = arrayListOf("_class")
+        val nextFunc = "JNI_next_function(env, methods, &methods_index)"
+        val nextClass = "JNI_next_class(env, classes, &classes_index)"
+
+        appendLine("""
+            
+            void JNI_OnRegister(JNIEnv* env, jclass clazz, jobjectArray methods, jobjectArray classes) {
+                _class = (*env)->NewGlobalRef(env, clazz);
+                jint methods_index = ${context.allOperations.size + 2}; // Skip registered functions
+                jint classes_index = 0;
+                
         """.trimIndent())
 
         if(context.hasPrimitiveNullable || context.hasEnumNullable) {
-            appendLine("\t// Get boxed primitives")
+            append("\t// Get boxed primitives")
 
             listOf(
                 Triple("Character" to "C", context.hasCharNullableToNative, context.hasCharNullableToKotlin),
@@ -270,6 +290,8 @@ class CJniPrinter(
                 }
 
                 append("\n\tclass_$lowerName = (*env)->NewGlobalRef(env, (*env)->FindClass(env, \"java/lang/$name\"));")
+                unregisterClassRef += "class_$lowerName"
+
                 if(hasToKotlinCast)
                     append("\n\t${lowerName}_new = (*env)->GetStaticMethodID(env, class_$lowerName, \"valueOf\", \"($d)Ljava/lang/$name;\");")
                 if(hasToNativeCast)
@@ -285,6 +307,7 @@ class CJniPrinter(
                 // String
                 class_string = (*env)->NewGlobalRef(env, (*env)->FindClass(env, "[B"));
             """.replaceIndent("\t"))
+            unregisterClassRef += "class_string"
         }
 
         // Dictionaries
@@ -294,6 +317,7 @@ class CJniPrinter(
                 if (dictionary in context.toKotlinDeclaration) {
                     append("\n\t${dictionary.className} = $nextClass;")
                     append("\n\t${dictionary.constructorMethod} = $nextFunc;")
+                    unregisterClassRef += dictionary.className
                 }
                 if (dictionary in context.toNativeDeclaration) {
                     context.allFields[dictionary]!!.forEach { field ->
@@ -312,6 +336,7 @@ class CJniPrinter(
             context.castedInterfaces.forEach { inter ->
                 if (inter in context.toKotlinDeclaration) append("\n\t${inter.className} = $nextClass;")
                 if (inter in context.toNativeDeclaration) append("\n\t${inter.constructorMethod} = $nextFunc;")
+                unregisterClassRef += inter.className
             }
             append("\n")
         }
@@ -327,24 +352,20 @@ class CJniPrinter(
             append("\n")
         }
 
-        appendLine("""
-                
-                for(jint i = 0; i < names_count; i++)
-                    free((void*) names[i]);
-                free((void*) names);
-                for(jint i = 0; i < signatures_count; i++)
-                    free((void*) signatures[i]);
-                free((void*) signatures);
-                for(jint i = 0; i < classes_count; i++)
-                    free((void*) classes[i]);
-                free((void*) classes);
-                if(methods_count != 0) {
-                    free((void*) functions);
-                    free((void*) jni_methods);
-                }
-                return JNI_VERSION_1_4;
-            }
+        appendLine("\n}")
+
+        // Unregister function
+        append("""
+            
+            static void JNI_OnUnregister(JNIEnv* env, jclass c) {
         """.trimIndent())
+        unregisterClassRef.forEach {
+            append("\n\t(*env)->DeleteGlobalRef(env, ${it});")
+        }
+        unregisterClassRef.forEach {
+            append("\n\t$it = NULL;")
+        }
+        appendLine("\n}")
     }
 
     private fun StringBuilder.printBasicCasts(castsFunctions: ArrayList<String>) {
@@ -899,12 +920,7 @@ class CJniPrinter(
     private fun StringBuilder.printFunctionsList() {
         append("\nstatic void** JNI_functions(bool useCritical) {")
 
-        if(context.allOperations.isEmpty()) {
-            append("\n\treturn NULL;\n}")
-            return
-        }
-
-        append("\n\tvoid** result = malloc(${context.allOperations.size} * sizeof(void*));")
+        append("\n\tvoid** result = malloc(${context.allOperations.size + 2} * sizeof(void*));")
         context.allOperations.forEachIndexed { i, it ->
             val func = if (isAndroidCriticalEnabled && it.isCritical() && it.isAndroidCriticalCapable())
                 " useCritical ? &${it.cnameMangled(context)} : &${it.jniName}"
@@ -912,6 +928,8 @@ class CJniPrinter(
 
             append("\n\tresult[$i] = (void*)$func;")
         }
+        append("\n\tresult[${context.allOperations.size}] = (void*)JNI_OnRegister;")
+        append("\n\tresult[${context.allOperations.size + 1}] = (void*)JNI_OnUnregister;")
         append("\n\treturn result;\n}")
     }
 

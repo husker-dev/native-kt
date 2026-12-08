@@ -81,6 +81,15 @@ class KotlinAndroidPrinter(
             $loaderVisibility${actual}suspend fun ${asyncLoadFunctionName(context)}() =
                 ${syncLoadFunctionName(context)}()
         """.trimIndent())
+
+        appendLine("""
+            
+            $loaderVisibility${actual}fun ${syncUnloadFunctionName(context)}() {
+                if(!_$isLibLoadedField) return
+                _instance._close()
+                _$isLibLoadedField = false
+            }
+        """.trimIndent())
     }
 
     private fun StringBuilder.printFunction() {

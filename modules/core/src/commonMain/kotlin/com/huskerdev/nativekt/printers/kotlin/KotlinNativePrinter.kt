@@ -61,7 +61,12 @@ class KotlinNativePrinter(
             
         """.trimIndent())
         if(context.module.useCoroutines)
-            append("\n$loaderVisibility${actual}suspend fun ${asyncLoadFunctionName(context)}() = ${syncLoadFunctionName(context)}()\n")
+            appendLine("\n$loaderVisibility${actual}suspend fun ${asyncLoadFunctionName(context)}() = ${syncLoadFunctionName(context)}()")
+
+        appendLine("""
+            
+            $loaderVisibility${actual}fun ${syncUnloadFunctionName(context)}() = Unit
+        """.trimIndent())
     }
 
     private fun StringBuilder.printBasicCasts() {
@@ -113,7 +118,7 @@ class KotlinNativePrinter(
                     context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
                 Triple("Float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
                 Triple("Double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin),
-            ).forEach { (name, hasToNative, hasToKotlin) ->
+            ).forEach { [name, hasToNative, hasToKotlin] ->
                 val lower = name.lowercase()
                 val castToNative = when (name) {
                     "Char" -> ".code.toUShort()"
@@ -389,9 +394,9 @@ class KotlinNativePrinter(
                     context.hasLongNullableArrayToKotlin || context.hasULongNullableArrayToKotlin))
                 add(Triple("Float" to "float", context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
                 add(Triple("Double" to "double", context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-            }.forEach { (names, hasToNativeCast, hasToKotlinCast) ->
+            }.forEach { [names, hasToNativeCast, hasToKotlinCast] ->
                 if(!hasToNativeCast && !hasToKotlinCast) return@forEach
-                val (name, lower) = names
+                val [name, lower] = names
 
                 appendLine("\n// $name")
                 if (hasToNativeCast) appendLine("""

@@ -45,10 +45,14 @@ class KotlinJvmForeignPrinter(
         val parent = if(parentClass != null) ": $parentClass" else ""
         append("""
             private class $name(libraryPath: String)$parent {
-                private val _handle = SymbolLookup.libraryLookup(java.nio.file.Paths.get(libraryPath), Arena.ofAuto())
+                private val _arena = Arena.ofShared()
+                private val _handle = SymbolLookup.libraryLookup(java.nio.file.Paths.get(libraryPath), _arena)
                 
                 override fun _address(name: String): Long =
                     _handle.find(name).orElseThrow().address()
+                
+                override fun _close() =
+                    _arena.close()
             
         """.replaceIndent(indent))
     }
@@ -80,8 +84,8 @@ class KotlinJvmForeignPrinter(
                 context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
             Triple(TYPE_FLOAT to "float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
             Triple(TYPE_DOUBLE to "double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin)
-        ).forEach { (names, hasToNativeCast, hasToKotlinCast) ->
-            val (type, name) = names
+        ).forEach { [names, hasToNativeCast, hasToKotlinCast] ->
+            val [type, name] = names
             if(hasToNativeCast)
                 printHandle("${name}_new", true, TYPE_ADDRESS, type)
             if(hasToKotlinCast)
@@ -115,7 +119,7 @@ class KotlinJvmForeignPrinter(
                 context.hasLongArrayToKotlin || context.hasULongArrayToKotlin),
             Triple("float", context.hasFloatArrayToNative, context.hasFloatArrayToKotlin),
             Triple("double", context.hasDoubleArrayToNative, context.hasDoubleArrayToKotlin),
-        ).forEach { (name, hasToNative, hasToKotlin) ->
+        ).forEach { [name, hasToNative, hasToKotlin] ->
             if(hasToNative)
                 printHandle("${name}array_new", true, TYPE_ADDRESS, TYPE_ADDRESS, TYPE_INT, TYPE_BOOLEAN)
             if(hasToKotlin) {
@@ -156,7 +160,7 @@ class KotlinJvmForeignPrinter(
                 context.hasLongNullableArrayToKotlin || context.hasULongNullableArrayToKotlin))
             add(Triple("float", context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
             add(Triple("double", context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-        }.forEach { (name, hasToNative, hasToKotlin) ->
+        }.forEach { [name, hasToNative, hasToKotlin] ->
             if(hasToNative) {
                 printHandle("array_${name}_new", true, TYPE_ADDRESS, TYPE_INT, TYPE_BOOLEAN)
                 printHandle("array_${name}_push", true, TYPE_VOID, TYPE_ADDRESS, TYPE_ADDRESS, TYPE_BOOLEAN)
@@ -258,7 +262,7 @@ class KotlinJvmForeignPrinter(
                     context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
                 Triple("Float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
                 Triple("Double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin),
-            ).forEach { (name, hasToNative, hasToKotlin) ->
+            ).forEach { [name, hasToNative, hasToKotlin] ->
                 val lower = name.lowercase()
 
                 appendLine("\n$indent1// $name")
@@ -485,7 +489,7 @@ class KotlinJvmForeignPrinter(
                     context.hasLongNullableArrayToKotlin || context.hasULongNullableArrayToKotlin))
                 add(Triple("Float", context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
                 add(Triple("Double", context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-            }.forEach { (name, hasToNative, hasToKotlin) ->
+            }.forEach { [name, hasToNative, hasToKotlin] ->
                 val lower = name.lowercase().uppercaseFirstChar()
 
                 if (hasToNative || hasToKotlin) appendLine("\n$indent1// $name")
