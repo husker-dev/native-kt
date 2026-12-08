@@ -621,7 +621,7 @@ class KotlinJvmForeignPrinter(
             private fun _saveCallback(obj: Any): Long {
                 var i: Long
                 do {
-                    _counter.compareAndSet(Long.MAX_VALUE, Long.MIN_VALUE)
+                    val _ = _counter.compareAndSet(Long.MAX_VALUE, Long.MIN_VALUE)
                     i = _counter.incrementAndFetch()
                 } while (_callbacks.containsKey(i))
                 _callbacks[i] = obj

@@ -165,7 +165,6 @@ class RustPrinter(
             val lower = callback.name.camelCase().lowercase()
             val returnType = callback.type.toNativeRustType()
 
-            printRustLikeComment(callback.leadingComments)
             append("""
                 
                 impl_callback!(
@@ -302,7 +301,6 @@ class RustPrinter(
             } else toNativeType(operation.type, "crate::$rustName(${castedArgs.joinToString()})")
 
             // Print
-            printRustLikeComment(operation.leadingComments)
             append("""
                 
                 export_fn!{ fn $cname($args)$type as $jsName {
