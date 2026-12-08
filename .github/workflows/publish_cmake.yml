@@ -38,7 +38,7 @@ jobs:
           
       - name: Pack CMake package
         working-directory: native-kt
-        run: ./gradlew :modules:cli:packCMakeBundle
+        run: ./gradlew :modules:cli:packCMakePackage
 
       - name: Checkout CMake repo
         uses: actions/checkout@v7
