@@ -17,7 +17,7 @@ private fun fetch(path: JsAny): JsAny =
     js("fetch(path)")
 
 private fun getWasmUrl(name: String): JsAny =
-    js("new URL(name, import.meta.url)")
+    js("new URL(\"./lib\" + name + \".wasm\", import.meta.url)")
 
 private fun makeResponse(stream: JsAny): JsAny =
     js("new Response(stream, { headers: { 'Content-Type': 'application/wasm' } })")

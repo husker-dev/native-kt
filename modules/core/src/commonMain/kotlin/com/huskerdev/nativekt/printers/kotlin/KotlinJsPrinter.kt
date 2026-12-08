@@ -97,7 +97,7 @@ class KotlinJsPrinter(
         when (context.language) {
             Language.RUST -> appendLine("""
                 @Suppress("RETURN_VALUE_NOT_USED")
-                compileWasmFromFileAsync("lib${context.moduleName}.wasm").then { wasmModule ->
+                compileWasmFromFileAsync("${context.moduleName}").then { wasmModule ->
                     _module = RustLib
                     _wasmMemory = _module!!.initSync(wrapModule(wasmModule)).memory
                     _$isLibLoadedField = true
