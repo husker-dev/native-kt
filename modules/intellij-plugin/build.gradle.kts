@@ -36,6 +36,14 @@ dependencies {
     implementation("$group:native-kt-core-compiler:$libraryVersion")
 }
 
+kotlin {
+    compilerOptions {
+        val version = org.jetbrains.kotlin.gradle.dsl.KotlinVersion.KOTLIN_2_4
+        languageVersion = version
+        apiVersion = version
+    }
+}
+
 tasks {
     // Set the JVM compatibility versions
     withType<JavaCompile> {
@@ -47,7 +55,7 @@ tasks {
     }
 
     patchPluginXml {
-        sinceBuild.set("252")
+        sinceBuild.set("253")
         untilBuild = provider { null }
     }
 
