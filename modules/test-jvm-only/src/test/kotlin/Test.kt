@@ -1,6 +1,6 @@
 import kotlinx.coroutines.test.runTest
-import natives.jvmOnlyTest.MyDictionary
-import natives.jvmOnlyTest.loadLibJvmOnlyTest
+import natives.jvm.MyDictionary
+import natives.jvm.loadLibJvmOnlyTest
 import kotlin.test.Test
 
 class Test {
@@ -9,7 +9,7 @@ class Test {
     fun helloWorld() = runTest {
         loadLibJvmOnlyTest()
 
-        MyDictionary(123)
-        natives.jvmOnlyTest.helloWorld()
+        MyDictionary(123, "")
+        natives.jvm.helloWorld()
     }
 }

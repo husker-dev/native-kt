@@ -108,11 +108,11 @@ fun compileJvm(
         workingDir = layout.nativeBuildDir
     )
 
-    val (
+    val [
         staticLib: SyncPath,
         dynLib: SyncPath,
         linkerArgs: () -> List<String>
-    ) = when(val buildSystem = context.buildSystem) {
+    ] = when(val buildSystem = context.buildSystem) {
         is BuildSystem.CMake -> {
             val cmakeBuildDir = layout.nativeBuildDir.resolve("cmake")
 
@@ -177,7 +177,7 @@ fun compileJvm(
             }
 
             val spmBuildDir = layout.nativeBuildDir.resolve("spm")
-            val (spmOutDir, linkerFlags) = spmBuild(context,
+            val [spmOutDir, linkerFlags] = spmBuild(context,
                 projectDir = buildSystem.projectDir,
                 buildDir = spmBuildDir,
                 buildType = buildSystem.buildType,

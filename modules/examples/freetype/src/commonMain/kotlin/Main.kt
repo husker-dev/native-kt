@@ -1,5 +1,5 @@
-import natives.freetypeBindings.helloWorld
-import natives.freetypeBindings.loadLibFreetypeBindings
+import natives.freetype.helloWorld
+import natives.freetype.loadLibFreetypeBindings
 
 
 fun main() = loadLibFreetypeBindings {

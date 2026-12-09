@@ -146,7 +146,7 @@ fun compileAndroid(
 
         // Compile and link language
 
-        val (staticLib, linkerArgs) = when (val buildSystem = context.buildSystem) {
+        val [staticLib, linkerArgs] = when (val buildSystem = context.buildSystem) {
             is BuildSystem.CMake -> {
                 val cmakeBuildDir = targetBuildDir.resolve("cmake")
                 val cmakeToolchain = ndkDir.resolve("build/cmake/android.toolchain.cmake")
@@ -215,7 +215,7 @@ fun compileAndroid(
                     ?: throw Exception("Android Swift SDK is not installed")
                 val triple = toAndroidSwiftTarget(target, sdkVersion)
 
-                val (spmOutDir, spmLinkerFlags) = spmBuild(
+                val [spmOutDir, spmLinkerFlags] = spmBuild(
                     context = context,
                     projectDir = buildSystem.projectDir,
                     buildDir = spmBuildDir,

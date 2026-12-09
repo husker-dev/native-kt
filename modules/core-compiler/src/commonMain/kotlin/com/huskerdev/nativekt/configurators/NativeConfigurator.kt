@@ -76,7 +76,7 @@ fun prepareNative(
         is BuildSystem.SPM -> {
             if(OS.isWindows) throw UnsupportedOperationException("Swift is not supported on Windows yet.")
             if(shouldInit) {
-                val (outDir, spmLinkerFlags) = spmBuild(
+                val [outDir, spmLinkerFlags] = spmBuild(
                     context = context,
                     projectDir = buildSystem.projectDir,
                     buildType = buildSystem.buildType,

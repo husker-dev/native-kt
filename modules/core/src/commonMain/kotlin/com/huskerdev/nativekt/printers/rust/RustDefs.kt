@@ -249,7 +249,7 @@ internal fun StringBuilder.printArraysDef(context: NativeModuleContext) {
             Triple("long", "i64", context.hasLongArray || context.hasULongArray),
             Triple("float", "f32", context.hasFloatArray),
             Triple("double", "f64", context.hasDoubleArray)
-        ).forEach { (name, type, has) ->
+        ).forEach { [name, type, has] ->
             if(!has)
                 return@forEach
             append("""
@@ -397,7 +397,7 @@ internal fun StringBuilder.printBoxedPrimitives(context: NativeModuleContext) {
         Triple("i64", "long", context.hasLongNullable || context.hasULongNullable),
         Triple("f32", "float", context.hasFloatNullable),
         Triple("f64", "double", context.hasDoubleNullable)
-    ).forEach { (type, name, hasCast) ->
+    ).forEach { [type, name, hasCast] ->
         if(!hasCast) return@forEach
         appendLine("""
             impl_boxed_primitive!(

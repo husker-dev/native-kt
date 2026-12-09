@@ -367,7 +367,7 @@ class CppApiImplPrinter(
             Triple("std::int64_t", "long", context.hasLongNullable || context.hasULongNullable),
             Triple("float", "float", context.hasFloatNullable),
             Triple("double", "double", context.hasDoubleNullable)
-        ).forEach { (type, name, hasCast) ->
+        ).forEach { [type, name, hasCast] ->
             if(!hasCast) return@forEach
             appendLine("""
                 IMPL_BOXED_PRIMITIVE(

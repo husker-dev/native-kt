@@ -10,8 +10,8 @@ project_dir = "."
 language = "c"
 
 [kotlin]
-package = "natives.jvmOnlyTest"
-use_coroutines = false
+package = "natives.jvm"
+use_coroutines = true
 
 [jvm]
 use_records = true

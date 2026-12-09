@@ -243,7 +243,7 @@ class CApiHeaderPrinter(
                         context.hasULongArrayToKotlin),
                     Triple("Float" to "float", context.hasFloatArrayToNative, context.hasFloatArrayToKotlin),
                     Triple("Double" to "double", context.hasDoubleArrayToNative, context.hasDoubleArrayToKotlin)
-                ).forEach { (names, hasToNativeCast, hasToKotlinCast) ->
+                ).forEach { [names, hasToNativeCast, hasToKotlinCast] ->
                     if (!hasToNativeCast && !hasToKotlinCast)
                         return@forEach
 
@@ -293,7 +293,7 @@ class CApiHeaderPrinter(
                         context.hasLongArrayToKotlin || context.hasULongArrayToKotlin),
                     Triple("Float" to "float", context.hasFloatArrayToNative, context.hasFloatArrayToKotlin),
                     Triple("Double" to "double", context.hasDoubleArrayToNative, context.hasDoubleArrayToKotlin)
-                ).forEach { (names, hasToNativeCast, hasToKotlinCast) ->
+                ).forEach { [names, hasToNativeCast, hasToKotlinCast] ->
                     if(!hasToNativeCast && !hasToKotlinCast)
                         return@forEach
 
@@ -379,7 +379,7 @@ class CApiHeaderPrinter(
                         context.hasLongNullableArrayToKotlin || context.hasULongNullableArrayToKotlin))
                     add(Triple("float" to "float", context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
                     add(Triple("double" to "double", context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-                }.forEach { (names, hasToNativeCast, hasToKotlinCast) ->
+                }.forEach { [names, hasToNativeCast, hasToKotlinCast] ->
                     if(!hasToNativeCast && !hasToKotlinCast)
                         return@forEach
 
@@ -440,8 +440,8 @@ class CApiHeaderPrinter(
                 context.hasLongNullableToKotlin || context.hasULongNullableToKotlin),
             Triple("float" to "float", context.hasFloatNullableToNative, context.hasFloatNullableToKotlin),
             Triple("double" to "double", context.hasDoubleNullableToNative, context.hasDoubleNullableToKotlin)
-        ).forEach { (names, hasToNativeCast, hasToKotlinCast) ->
-            val (type, name) = names
+        ).forEach { [names, hasToNativeCast, hasToKotlinCast] ->
+            val [type, name] = names
             val boxedType = "Boxed${name.uppercaseFirstChar()}"
             val ptrType = if(language == Language.C) "$boxedType*" else "void*"
 

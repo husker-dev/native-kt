@@ -456,7 +456,7 @@ class ObjcApiImplPrinter(
                     context.hasFloatNullableArrayToNative, context.hasFloatNullableArrayToKotlin))
                 add(Triple("double",
                     context.hasDoubleNullableArrayToNative, context.hasDoubleNullableArrayToKotlin))
-            }.filter { it.second || it.third }.forEach { (name, toNative, toKotlin) ->
+            }.filter { it.second || it.third }.forEach { [name, toNative, toKotlin] ->
                 if (toNative) appendLine("""
 
                     void* ${export("array_${name}_new")}(int32_t capacity, bool nullableElements) {

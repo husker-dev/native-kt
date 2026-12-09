@@ -129,7 +129,6 @@ class NativeModuleContext(
     val hasEnumToNative = toNativeTypes.any(ResolvedIdlType::isEnum)
     val hasEnumToKotlin = toKotlinTypes.any(ResolvedIdlType::isEnum)
     val hasEnums = hasEnumToNative || hasEnumToKotlin
-    val castedEnums = castedDeclarations.filterIsInstance<ResolvedIdlEnum>().sortedBy { it.name }
 
     val hasDictionaryToNative = toNativeTypes.any(ResolvedIdlType::isDictionary)
     val hasDictionaryToKotlin = toKotlinTypes.any(ResolvedIdlType::isDictionary)
@@ -524,7 +523,7 @@ private fun createJsMangleMap(context: NativeModuleContext) = buildList {
             "long" to (context.hasLongNullable || context.hasULongNullable),
             "float" to context.hasFloatNullable,
             "double" to context.hasDoubleNullable
-        ).forEach { (name, hasCast) ->
+        ).forEach { [name, hasCast] ->
             if(!hasCast) return@forEach
             addAll(listOf(
                 "${name}_new",

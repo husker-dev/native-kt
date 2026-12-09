@@ -10,7 +10,7 @@ project_dir = "."
 language = "c"
 
 [kotlin]
-package = "natives.glfwBindings"
+package = "natives.glfw"
 use_coroutines = false
 
 [jvm]

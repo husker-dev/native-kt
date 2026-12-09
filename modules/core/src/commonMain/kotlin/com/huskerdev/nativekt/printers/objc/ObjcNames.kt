@@ -128,13 +128,13 @@ internal fun NativeModuleContext.objcBoxedPrimitiveTypes() = listOf(
 
 internal fun objcMethod(name: String, args: List<Pair<String, String>>): String =
     if (args.isNotEmpty()) {
-        args.mapIndexed { index, (arg, type) ->
+        args.mapIndexed { index, [arg, type] ->
             "${if (index == 0) name else arg}:($type)$arg"
         }.joinToString(" ")
     } else name
 
 internal fun objcCall(receiver: String, name: String, args: List<Pair<String, String>>): String =
-    "[$receiver " + if (args.isEmpty()) "$name]" else args.mapIndexed { index, (arg, value) ->
+    "[$receiver " + if (args.isEmpty()) "$name]" else args.mapIndexed { index, [arg, value] ->
         "${if (index == 0) name else arg}:$value"
     }.joinToString(" ") + "]"
 

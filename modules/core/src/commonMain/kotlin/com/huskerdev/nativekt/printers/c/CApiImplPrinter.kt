@@ -232,7 +232,7 @@ class CApiImplPrinter(
                 Triple(Triple("Double", "double", "double"),
                     context.hasDoubleArrayToNative,
                     context.hasDoubleArrayToKotlin),
-            ).forEach { (desc, hasToNativeCast, hasToKotlinCast) ->
+            ).forEach { [desc, hasToNativeCast, hasToKotlinCast] ->
                 if(!hasToNativeCast && !hasToKotlinCast)
                     return@forEach
 
@@ -413,7 +413,7 @@ class CApiImplPrinter(
                 add(Triple("int64_t", "long", context.hasLongNullableArray || context.hasULongNullableArray))
                 add(Triple("float", "float", context.hasFloatNullableArray))
                 add(Triple("double", "double", context.hasDoubleNullableArray))
-            }.filter { it.third }.joinTo(this, separator = "") { (type, name, _) ->
+            }.filter { it.third }.joinTo(this, separator = "") { [type, name, _] ->
                 """
         
                     IMPL_OBJECT_ARRAY($type,
@@ -467,7 +467,7 @@ class CApiImplPrinter(
             Triple("int64_t", "long", context.hasLongNullable || context.hasULongNullable),
             Triple("float", "float", context.hasFloatNullable),
             Triple("double", "double", context.hasDoubleNullable)
-        ).forEach { (type, name, hasCast) ->
+        ).forEach { [type, name, hasCast] ->
             if(!hasCast) return@forEach
             appendLine("""
                 IMPL_BOXED_PRIMITIVE(

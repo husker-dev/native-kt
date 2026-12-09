@@ -10,7 +10,7 @@ project_dir = "."
 language = "c"
 
 [kotlin]
-package = "natives.freetypeBindings"
+package = "natives.freetype"
 use_coroutines = false
 
 [jvm]

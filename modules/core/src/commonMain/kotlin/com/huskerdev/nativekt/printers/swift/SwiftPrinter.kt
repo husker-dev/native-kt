@@ -160,7 +160,7 @@ class SwiftPrinter(
                 Triple("double" to "Double",
                     context.hasDoubleArrayToNative,
                     context.hasDoubleArrayToKotlin),
-            ).forEach { (names, hasToNative, hasToKotlin) ->
+            ).forEach { [names, hasToNative, hasToKotlin] ->
                 if(!hasToKotlin && !hasToNative) return@forEach
 
                 val swiftType = names.second
@@ -216,7 +216,7 @@ class SwiftPrinter(
                 add(Triple("Int64", "long", context.hasLongNullableArray || context.hasULongNullableArray))
                 add(Triple("Float", "float", context.hasFloatNullableArray))
                 add(Triple("Double", "double", context.hasDoubleNullableArray))
-            }.filter { it.third }.joinTo(this, separator = "") { (type, name, _) ->
+            }.filter { it.third }.joinTo(this, separator = "") { [type, name, _] ->
                 """
                     
                     // $type
@@ -290,7 +290,7 @@ class SwiftPrinter(
                 Triple("Int64", "long", context.hasLongNullable || context.hasULongNullable),
                 Triple("Float", "float", context.hasFloatNullable),
                 Triple("Double", "double", context.hasDoubleNullable)
-            ).forEach { (type, name, hasCast) ->
+            ).forEach { [type, name, hasCast] ->
                 if(!hasCast) return@forEach
                 appendLine("""
                     
