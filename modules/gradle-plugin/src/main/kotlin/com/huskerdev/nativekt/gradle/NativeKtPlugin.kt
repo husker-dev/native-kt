@@ -36,6 +36,15 @@ abstract class NativeKtPlugin: Plugin<Project> {
     override fun apply(project: Project) {
         var extension: NativeKtExtension? = null
 
+        // Create JVM natives configuration
+        val jvmNativesConfiguration = project.configurations.create(JVM_NATIVES_CONFIGURATION) {
+            isCanBeConsumed = true
+            isCanBeResolved = false
+            attributes {
+                attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
+            }
+        }
+
         fun onAnyKotlinPlugin(singleSourceSet: Boolean) {
             extension = project.extensions.create(
                 "natives",
@@ -43,6 +52,14 @@ abstract class NativeKtPlugin: Plugin<Project> {
                 project
             )
             configureKotlin(project, extension, singleSourceSet)
+        }
+
+        fun addJvmNativesTo(vararg configurations: String) {
+            project.afterEvaluate {
+                configurations.forEach {
+                    project.configurations.findByName(it)?.extendsFrom(jvmNativesConfiguration)
+                }
+            }
         }
 
         // Android (9.0.0+)
@@ -53,43 +70,28 @@ abstract class NativeKtPlugin: Plugin<Project> {
         // Kotlin/Multiplatform
         project.plugins.withId("org.jetbrains.kotlin.multiplatform") {
             onAnyKotlinPlugin(false)
+
+            addJvmNativesTo(
+                "jvmRuntimeClasspath",
+                "jvmTestRuntimeClasspath",
+                "jvmMainRuntimeClasspath"
+            )
         }
 
         // Kotlin/JVM
         project.plugins.withId("org.jetbrains.kotlin.jvm") {
             onAnyKotlinPlugin(true)
+
+            addJvmNativesTo(
+                "runtimeClasspath",
+                "testRuntimeClasspath",
+                "mainRuntimeClasspath"
+            )
         }
 
         // Kotlin/JS (Legacy)
         project.plugins.withId("org.jetbrains.kotlin.js") {
             onAnyKotlinPlugin(true)
-        }
-
-        // Register configuration
-        val configuration = project.configurations.create(JVM_NATIVES_CONFIGURATION) {
-            isCanBeConsumed = true
-            isCanBeResolved = false
-            attributes {
-                attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
-            }
-        }.apply {
-            // multi-target
-            project.configurations.findByName("jvmRuntimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("jvmTestRuntimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("jvmMainRuntimeClasspath")?.extendsFrom(this)
-
-            // jvm-only
-            project.configurations.findByName("runtimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("testRuntimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("mainRuntimeClasspath")?.extendsFrom(this)
-        }
-
-        project.extensions.findByType(PublishingExtension::class.java)?.apply {
-            val component = softwareComponentFactory.adhoc(JVM_NATIVES_CONFIGURATION)
-            project.components.add(component)
-            component.addVariantsFromConfiguration(configuration) {
-                mapToMavenScope("runtime")
-            }
         }
 
         // IDEA plugin integration
