@@ -6,6 +6,10 @@ import com.huskerdev.stdlibx.Arch
 import com.huskerdev.stdlibx.OS
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.attributes.Usage
+import org.gradle.api.component.SoftwareComponent
+import org.gradle.api.publish.PublishingExtension
+import org.gradle.kotlin.dsl.DependencyHandlerScope
 import org.gradle.tooling.provider.model.ToolingModelBuilderRegistry
 import org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
@@ -16,7 +20,7 @@ import javax.inject.Inject
 internal const val NATIVE_TASK_GROUP = "natives"
 internal const val RUNTIME_DEPENDENCY = "com.huskerdev:native-kt-runtime:${NativeKtInfo.VERSION}"
 internal const val ANDROID_STUB_DEPENDENCY = "com.huskerdev:native-kt-android-critical-stub:1.0.0"
-internal const val LOCAL_RUN_CONFIGURATION = "_localNativeJvmRun"
+internal const val JVM_NATIVES_CONFIGURATION = "nativeKtJvmNatives"
 
 @Suppress("unused")
 abstract class NativeKtPlugin: Plugin<Project> {
@@ -61,7 +65,34 @@ abstract class NativeKtPlugin: Plugin<Project> {
             onAnyKotlinPlugin(true)
         }
 
-        // For IDEA plugin integration
+        // Register configuration
+        val configuration = project.configurations.create(JVM_NATIVES_CONFIGURATION) {
+            isCanBeConsumed = true
+            isCanBeResolved = false
+            attributes {
+                attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
+            }
+        }.apply {
+            // multi-target
+            project.configurations.findByName("jvmRuntimeClasspath")?.extendsFrom(this)
+            project.configurations.findByName("jvmTestRuntimeClasspath")?.extendsFrom(this)
+            project.configurations.findByName("jvmMainRuntimeClasspath")?.extendsFrom(this)
+
+            // jvm-only
+            project.configurations.findByName("runtimeClasspath")?.extendsFrom(this)
+            project.configurations.findByName("testRuntimeClasspath")?.extendsFrom(this)
+            project.configurations.findByName("mainRuntimeClasspath")?.extendsFrom(this)
+        }
+
+        project.extensions.findByType(PublishingExtension::class.java)?.apply {
+            val component = softwareComponentFactory.adhoc(JVM_NATIVES_CONFIGURATION)
+            project.components.add(component)
+            component.addVariantsFromConfiguration(configuration) {
+                mapToMavenScope("runtime")
+            }
+        }
+
+        // IDEA plugin integration
         modelRegistry.register(NativeKtModelBuilder())
     }
 }
@@ -133,3 +164,53 @@ fun KotlinMultiplatformExtension.currentNativeTargets(
         else -> throw UnsupportedOperationException()
     }
 }
+
+/**
+ * Adds dependency to the jvm natives configuration (JVM_NATIVES_CONFIGURATION)
+ */
+fun DependencyHandlerScope.jvmNatives(dependencyNotation: Any): org.gradle.api.artifacts.Dependency? =
+    add(JVM_NATIVES_CONFIGURATION, dependencyNotation)
+
+/**
+ * Adds dependency to the jvm natives configuration (JVM_NATIVES_CONFIGURATION)
+ */
+fun DependencyHandlerScope.jvmNatives(dependencyNotation: Any, configureClosure: groovy.lang.Closure<Any>): org.gradle.api.artifacts.Dependency? =
+    add(JVM_NATIVES_CONFIGURATION, dependencyNotation, configureClosure)
+
+/**
+ * Jvm natives publication component
+ */
+val Project.jvmNativesComponent: SoftwareComponent
+    get() {
+        val publishing = project.extensions.getByType(PublishingExtension::class.java)
+        val configuration = project.configurations.getByName(JVM_NATIVES_CONFIGURATION)
+
+        return publishing.softwareComponentFactory.adhoc(configuration.name).apply {
+            project.components.add(this)
+            addVariantsFromConfiguration(configuration) {
+                mapToMavenScope("runtime")
+            }
+        }
+    }
+
+/**
+ * Current target name. (e.g. macos-arm64, windows-x86, linux-x86)
+ */
+val jvmNativesTargetName: String
+    get() {
+        val libArch = Arch.current.name.lowercase()
+        val platformName = when(OS.current) {
+            OS.WINDOWS -> "windows"
+            OS.MACOS -> "macos"
+            OS.LINUX -> "linux"
+            else -> throw UnsupportedOperationException()
+        }
+        return "$platformName-$libArch"
+    }
+
+/**
+ * Fully constructed artifact name by the following pattern:
+ * `"${project.name}-jvm-$jvmNativesTargetName"`
+ */
+val Project.jvmNativesArtifactName: String
+    get() = "${project.name}-jvm-$jvmNativesTargetName"

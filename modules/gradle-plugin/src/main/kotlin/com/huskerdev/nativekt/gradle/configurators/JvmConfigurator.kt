@@ -53,23 +53,6 @@ internal fun configureJvm(
         !context.module.jvm.useJVMCI
     ) throw UnsupportedOperationException("All JVM native implementation are disabled (JNI, Foreign, JVMCI)")
 
-    if(project.configurations.findByName(LOCAL_RUN_CONFIGURATION) == null) {
-        project.configurations.create(LOCAL_RUN_CONFIGURATION) {
-            isCanBeConsumed = false
-            isCanBeResolved = true
-        }.apply {
-            // multi-target
-            project.configurations.findByName("jvmRuntimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("jvmTestRuntimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("jvmMainRuntimeClasspath")?.extendsFrom(this)
-
-            // jvm-only
-            project.configurations.findByName("runtimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("testRuntimeClasspath")?.extendsFrom(this)
-            project.configurations.findByName("mainRuntimeClasspath")?.extendsFrom(this)
-        }
-    }
-
     val libArch = Arch.current.name.lowercase()
 
     val platformName = when(OS.current) {
@@ -127,13 +110,11 @@ internal fun configureJvm(
             archiveAppendix.set("jvm")
             archiveClassifier.set("$platformName-$libArch")
 
-            project.dependencies.add(LOCAL_RUN_CONFIGURATION, project.files(this@register))
+            project.dependencies.add(JVM_NATIVES_CONFIGURATION, project.files(this@register))
         }.get()
 
     packNativeJar.dependsOn(compileTask)
     packNativeJar.from(layout.kotlinResourcesDir!!.file)
-
-    extension.jvmNativesJarTask = packNativeJar
 }
 
 private abstract class PrepareNativesJvm @Inject constructor(

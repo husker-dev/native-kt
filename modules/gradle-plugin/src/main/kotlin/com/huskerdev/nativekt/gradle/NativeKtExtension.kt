@@ -18,8 +18,6 @@ open class NativeKtExtension(
     var applyRuntime: Boolean = true
     var applyAndroidCriticalStub: Boolean = true
 
-    var jvmNativesJarTask: Jar? = null
-
     var debug = arrayListOf<DebugKind>()
 
     fun add(name: String, configure: NativeKtModule.() -> Unit = {}): NativeKtModule? =
