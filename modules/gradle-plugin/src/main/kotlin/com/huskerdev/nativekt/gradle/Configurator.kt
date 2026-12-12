@@ -78,7 +78,7 @@ internal fun configureKotlin(
 
             // Configure targets
             targetSourceSets.forEach { sourceSet ->
-                configureKotlinSourceSet(project, commonTask, context, extension, sourceSet, module.expectActual)
+                configureKotlinSourceSet(project, commonTask, context, sourceSet, module.expectActual)
             }
 
             // Configure stubs
@@ -138,11 +138,10 @@ private fun configureKotlinSourceSet(
     project: Project,
     commonTask: TaskProvider<*>?,
     context: NativeModuleContext,
-    extension: NativeKtExtension,
     sourceSet: KotlinSourceSet,
     expectActual: Boolean
 ) = when(val targetType = getTargetType(project, sourceSet)) {
-    TargetType.JVM -> configureJvm(project, commonTask, context, extension, sourceSet, expectActual)
+    TargetType.JVM -> configureJvm(project, commonTask, context, sourceSet, expectActual)
 
     TargetType.JS, TargetType.WASM_JS ->
         configureJs(project, commonTask, context, sourceSet, expectActual, targetType)

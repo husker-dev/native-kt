@@ -42,7 +42,6 @@ internal fun configureJvm(
     project: Project,
     commonTask: TaskProvider<*>?,
     context: NativeModuleContext,
-    extension: NativeKtExtension,
     sourceSet: KotlinSourceSet,
     expectActual: Boolean
 ) {
@@ -107,10 +106,9 @@ internal fun configureJvm(
     val packNativeJar = project.tasks.findByName("packNativesJvm") as Jar?
         ?: project.tasks.register("packNativesJvm", Jar::class.java) {
             group = NATIVE_TASK_GROUP
-            archiveAppendix.set("jvm")
-            archiveClassifier.set("$platformName-$libArch")
 
-            project.dependencies.add(JVM_NATIVES_CONFIGURATION, project.files(this@register))
+            project.configurations.getByName(JVM_NATIVES_CONFIGURATION)
+                .outgoing.artifact(this@register)
         }.get()
 
     packNativeJar.dependsOn(compileTask)
