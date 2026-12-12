@@ -107,6 +107,8 @@ internal fun configureJvm(
         ?: project.tasks.register("packNativesJvm", Jar::class.java) {
             group = NATIVE_TASK_GROUP
 
+            project.dependencies.add(JVM_NATIVES_CONFIGURATION, project.files(this@register))
+
             project.configurations.getByName(JVM_NATIVES_CONFIGURATION)
                 .outgoing.artifact(this@register)
         }.get()
