@@ -8,11 +8,15 @@ plugins {
     alias(libs.plugins.maven.publish)
 }
 
+val versionFile = projectDir.parentFile.parentFile.resolve("VERSION")
+
 group = "com.huskerdev"
-version = projectDir.parentFile.parentFile.resolve("VERSION").readText().trim()
+version = versionFile.readText().trim()
 
 val genInfoTask = tasks.register("generateInfo") {
     description = "Generates nativekt info file"
+
+    inputs.file(versionFile)
     outputs.dir(layout.buildDirectory.get().asFile.resolve("generated/nativekt-core"))
 
     doLast {
