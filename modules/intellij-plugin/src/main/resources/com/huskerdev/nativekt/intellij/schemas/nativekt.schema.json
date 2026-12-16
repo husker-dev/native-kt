@@ -48,7 +48,7 @@
     "cmake": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["project_dir", "language"],
+      "required": ["project_dir"],
       "properties": {
         "project_dir": {
           "type": "string",
@@ -70,6 +70,36 @@
           ],
           "default": "c",
           "description": "CMake target language"
+        },
+        "language-windows": {
+          "type": "string",
+          "enum": [
+            "c",
+            "cpp", "c++",
+            "objc", "obj-c", "objective", "objective-c"
+          ],
+          "default": "c",
+          "description": "CMake target language (Windows)"
+        },
+        "language-macos": {
+          "type": "string",
+          "enum": [
+            "c",
+            "cpp", "c++",
+            "objc", "obj-c", "objective", "objective-c"
+          ],
+          "default": "c",
+          "description": "CMake target language (macOS)"
+        },
+        "language-linux": {
+          "type": "string",
+          "enum": [
+            "c",
+            "cpp", "c++",
+            "objc", "obj-c", "objective", "objective-c"
+          ],
+          "default": "c",
+          "description": "CMake target language (Linux)"
         },
         "args": {
           "type": "array",
