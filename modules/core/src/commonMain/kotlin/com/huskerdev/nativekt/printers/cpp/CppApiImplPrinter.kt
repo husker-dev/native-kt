@@ -508,23 +508,14 @@ class CppApiImplPrinter(
                 localFields.mapTo(this) { "${it.cppName}(${it.move()})" }
             }.joinToString()
 
-            var copyInit = buildList {
-                if(dictionary.implements != null)
-                    add("${dictionary.implements!!.cppName}(other)")
-                localFields.mapTo(this) { "${it.cppName}(other.${it.cppName})" }
-            }.joinToString()
-
             if(constructorInit.isNotEmpty())
                 constructorInit = " : $constructorInit"
-            if(copyInit.isNotEmpty())
-                copyInit = " : $copyInit"
 
             appendLine("""
                 
                 // $name
                 
                 $name::$name($allArgs)$constructorInit {}
-                $name::$name(const $name& other)$copyInit { (void)other; }
             """.trimIndent())
 
             // Unwrap

@@ -288,7 +288,6 @@ class CppApiHeaderPrinter(
             append("""
                     
                     $name(${allArgs.joinToString()});
-                    $name(const $name& other);
                 };
                 
             """.trimIndent())
