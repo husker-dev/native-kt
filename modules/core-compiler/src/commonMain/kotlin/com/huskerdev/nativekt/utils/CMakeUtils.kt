@@ -78,12 +78,13 @@ internal fun cmakeLinkerArgs(
     if(linkLibs.exists()) {
         addAll(linkLibs.readString()
             .splitRespectingQuotes()
+            .filter { it !in setOf("-lpthread") }
             .map {
-                if(!it.startsWith("-l") && !SyncPath(it).isAbsolute)
+                if(!it.startsWith("-") && !SyncPath(it).isAbsolute)
                     cmakeBuildDir.resolve(it).invariantSeparatorsPath
                 else it
             }
-            .filter { it !in setOf("-lpthread") })
+        )
     } else if(link.exists()) {
         val parts = link.readString()
             .splitRespectingQuotes()
