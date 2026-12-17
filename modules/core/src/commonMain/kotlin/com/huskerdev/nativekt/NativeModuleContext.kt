@@ -480,7 +480,7 @@ class NativeModuleContext(
 
     class NdlCompilationException(
         val errors: List<WebIDLErrorException>
-    ): Throwable()
+    ): Exception()
 }
 
 
