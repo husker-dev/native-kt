@@ -21,6 +21,11 @@
           "minLength": 1,
           "default": "./api.ndl",
           "description": "Relative path to '.ndl' file"
+        },
+        "test_only": {
+          "type": "boolean",
+          "default": "false",
+          "description": "Use only for tests"
         }
       }
     },
