@@ -28,7 +28,7 @@ internal fun configureKotlin(
     project: Project,
     extension: NativeKtExtension,
     singleSourceSet: Boolean
-){
+) {
     project.afterEvaluate {
         extension.serializedModules.forEach { serializedModule ->
             val kotlin = project.the<KotlinProjectExtension>()
@@ -42,12 +42,13 @@ internal fun configureKotlin(
             val stubSourceSets: List<KotlinSourceSet>
 
             if(singleSourceSet && module.commonTarget == "jvm" && !module.expectActual) {
-                commonSourceSet = kotlin.sourceSets.findByName("main")
-                    ?: throw Exception("Could not find source set: '${name}Main'")
+                val sourceSetName = if(module.testOnly) "test" else "main"
+                commonSourceSet = kotlin.sourceSets.findByName(sourceSetName)
+                    ?: throw Exception("Could not find source set: '$sourceSetName'")
                 targetSourceSets = listOf(commonSourceSet)
                 stubSourceSets = emptyList()
             } else {
-                commonSourceSet = kotlin.findSourceSet(module.commonTarget)
+                commonSourceSet = kotlin.findSourceSet(constructSourceSetName(module.commonTarget, module.testOnly))
                 targetSourceSets = kotlin.getActiveSourceSets(module)
                 stubSourceSets = kotlin.getActiveStubs(module)
             }
@@ -213,12 +214,16 @@ private fun getKotlinTarget(project: Project, sourceSet: KotlinSourceSet): Kotli
     }
 }
 
+private fun constructSourceSetName(baseName: String, testOnly: Boolean) =
+    if(baseName == "android") "android${if(testOnly) "DeviceTest" else "Main"}"
+    else "$baseName${if(testOnly) "Test" else "Main"}"
+
 private fun KotlinProjectExtension.getActiveSourceSets(module: NativeKtModule): List<KotlinSourceSet> =
-    module.targets.mapNotNull { sourceSets.findByName("${it}Main") }
+    module.targets.mapNotNull { sourceSets.findByName(constructSourceSetName(it, module.testOnly)) }
 
 private fun KotlinProjectExtension.getActiveStubs(module: NativeKtModule): List<KotlinSourceSet> =
-    module.stubs.mapNotNull { sourceSets.findByName("${it}Main") }
+    module.stubs.mapNotNull { sourceSets.findByName(constructSourceSetName(it, module.testOnly)) }
 
 private fun KotlinProjectExtension.findSourceSet(name: String): KotlinSourceSet =
-    sourceSets.findByName("${name}Main")
-        ?: throw Exception("Could not find source set: '${name}Main'")
+    sourceSets.findByName(name)
+        ?: throw Exception("Could not find source set: '$name'")

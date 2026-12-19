@@ -15,6 +15,7 @@ import kotlinx.serialization.Serializable
 data class NativeKtModule(
     var name: String,
     var classPath: String,
+    var testOnly: Boolean,
     var apiFile: SyncPath,
     var useCoroutines: Boolean,
     var internalLoader: Boolean,
@@ -185,6 +186,7 @@ fun parseModuleFromToml(text: String, relativePath: SyncPath): NativeKtModule {
     return NativeKtModule(
         name = stringRequired("description", "name"),
         classPath = stringRequired("kotlin", "package"),
+        testOnly = bool("description", "test_only") ?: false,
         apiFile = relativePath.resolve(stringRequired("description", "api_file")).normalize(),
         useCoroutines = bool("kotlin", "use_coroutines") ?: false,
         internalLoader = bool("kotlin", "internal_loader") ?: false,

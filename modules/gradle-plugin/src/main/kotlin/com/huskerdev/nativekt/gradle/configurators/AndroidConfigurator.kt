@@ -1,6 +1,8 @@
 package com.huskerdev.nativekt.gradle.configurators
 
+import com.android.build.api.variant.DeviceTestBuilder
 import com.android.build.api.variant.KotlinMultiplatformAndroidComponentsExtension
+import com.android.build.api.variant.SourceDirectories
 import com.android.build.gradle.internal.tasks.factory.dependsOn
 import com.huskerdev.nativekt.*
 import com.huskerdev.nativekt.configurators.compileAndroid
@@ -78,8 +80,18 @@ internal fun configureAndroidSourceSet(
     }
     compileTask.dependsOn(prepareTask)
 
+    // ====================
+    //       jniLibs
+    // ====================
+
     androidComponents.onVariants {
-        it.sources.jniLibs?.addGeneratedSourceDirectory(
+        @Suppress("UnstableApiUsage")
+        val jniLibs: SourceDirectories.Layered? = if(context.module.testOnly)
+            it.deviceTests[DeviceTestBuilder.ANDROID_TEST_TYPE]?.sources?.jniLibs
+        else
+            it.sources.jniLibs
+
+        jniLibs?.addGeneratedSourceDirectory(
             compileTask,
             CompileNativesAndroid::outputFolder
         )

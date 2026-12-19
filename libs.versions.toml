@@ -4,7 +4,7 @@
 kotlin = "2.5.0"
 kotlin_serialization = "1.13.0"
 kotlin_coroutines = "1.11.0"
-kotlin_benchmark = "0.5.0"
+kotlin_benchmark = "0.6.0"
 
 # == Android ==
 android_plugin = "9.5.3"

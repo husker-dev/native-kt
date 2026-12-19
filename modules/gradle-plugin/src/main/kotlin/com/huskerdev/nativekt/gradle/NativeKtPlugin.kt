@@ -6,6 +6,7 @@ import com.huskerdev.stdlibx.Arch
 import com.huskerdev.stdlibx.OS
 import org.gradle.api.Plugin
 import org.gradle.api.Project
+import org.gradle.api.artifacts.Configuration
 import org.gradle.api.attributes.Usage
 import org.gradle.api.component.SoftwareComponent
 import org.gradle.api.publish.PublishingExtension
@@ -20,7 +21,6 @@ import javax.inject.Inject
 internal const val NATIVE_TASK_GROUP = "natives"
 internal const val RUNTIME_DEPENDENCY = "com.huskerdev:native-kt-runtime:${NativeKtInfo.VERSION}"
 internal const val ANDROID_STUB_DEPENDENCY = "com.huskerdev:native-kt-android-critical-stub:1.0.0"
-internal const val JVM_NATIVES_CONFIGURATION = "nativeKtJvmNatives"
 
 @Suppress("unused")
 abstract class NativeKtPlugin: Plugin<Project> {
@@ -37,12 +37,20 @@ abstract class NativeKtPlugin: Plugin<Project> {
         var extension: NativeKtExtension? = null
 
         // Create JVM natives configuration
-        val jvmNativesConfiguration = project.configurations.create(JVM_NATIVES_CONFIGURATION) {
+        val jvmNativesConfiguration = project.configurations.create(jvmNativesConfigurationName) {
             isCanBeConsumed = true
             isCanBeResolved = false
             attributes {
                 attribute(Usage.USAGE_ATTRIBUTE, project.objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
             }
+        }
+
+        // Create JVM natives configuration (tests)
+        @Suppress("UnstableApiUsage")
+        val jvmTestNativesConfiguration = project.configurations.create(jvmTestNativesConfigurationName) {
+            isCanBeConsumed = false
+            isCanBeResolved = false
+            isCanBeDeclared = true
         }
 
         fun onAnyKotlinPlugin(singleSourceSet: Boolean) {
@@ -54,10 +62,10 @@ abstract class NativeKtPlugin: Plugin<Project> {
             configureKotlin(project, extension, singleSourceSet)
         }
 
-        fun addJvmNativesTo(vararg configurations: String) {
+        fun addJvmNativesTo(target: Configuration, vararg configurations: String) {
             project.afterEvaluate {
                 configurations.forEach {
-                    project.configurations.findByName(it)?.extendsFrom(jvmNativesConfiguration)
+                    project.configurations.findByName(it)?.extendsFrom(target)
                 }
             }
         }
@@ -72,9 +80,14 @@ abstract class NativeKtPlugin: Plugin<Project> {
             onAnyKotlinPlugin(false)
 
             addJvmNativesTo(
+                target = jvmNativesConfiguration,
                 "jvmRuntimeClasspath",
                 "jvmTestRuntimeClasspath",
                 "jvmMainRuntimeClasspath"
+            )
+            addJvmNativesTo(
+                target = jvmTestNativesConfiguration,
+                "jvmTestRuntimeClasspath"
             )
         }
 
@@ -83,9 +96,14 @@ abstract class NativeKtPlugin: Plugin<Project> {
             onAnyKotlinPlugin(true)
 
             addJvmNativesTo(
+                target = jvmNativesConfiguration,
                 "runtimeClasspath",
                 "testRuntimeClasspath",
                 "mainRuntimeClasspath"
+            )
+            addJvmNativesTo(
+                target = jvmTestNativesConfiguration,
+                "testRuntimeClasspath"
             )
         }
 
@@ -168,24 +186,46 @@ fun KotlinMultiplatformExtension.currentNativeTargets(
 }
 
 /**
- * Adds dependency to the jvm natives configuration (JVM_NATIVES_CONFIGURATION)
+ * JVM natives configuration name
+ */
+const val jvmNativesConfigurationName: String = "nativeKtJvmNatives"
+
+/**
+ * JVM natives configuration name (tests)
+ */
+const val jvmTestNativesConfigurationName: String = "nativeKtJvmTestNatives"
+
+/**
+ * Adds dependency to the jvm natives configuration
  */
 fun DependencyHandlerScope.jvmNatives(dependencyNotation: Any): org.gradle.api.artifacts.Dependency? =
-    add(JVM_NATIVES_CONFIGURATION, dependencyNotation)
+    add(jvmNativesConfigurationName, dependencyNotation)
 
 /**
- * Adds dependency to the jvm natives configuration (JVM_NATIVES_CONFIGURATION)
+ * Adds dependency to the jvm natives configuration
  */
 fun DependencyHandlerScope.jvmNatives(dependencyNotation: Any, configureClosure: groovy.lang.Closure<Any>): org.gradle.api.artifacts.Dependency? =
-    add(JVM_NATIVES_CONFIGURATION, dependencyNotation, configureClosure)
+    add(jvmNativesConfigurationName, dependencyNotation, configureClosure)
 
 /**
- * Jvm natives publication component
+ * Adds dependency to the jvm natives configuration (tests)
+ */
+fun DependencyHandlerScope.jvmTestNatives(dependencyNotation: Any): org.gradle.api.artifacts.Dependency? =
+    add(jvmTestNativesConfigurationName, dependencyNotation)
+
+/**
+ * Adds dependency to the jvm natives configuration (tests)
+ */
+fun DependencyHandlerScope.jvmTestNatives(dependencyNotation: Any, configureClosure: groovy.lang.Closure<Any>): org.gradle.api.artifacts.Dependency? =
+    add(jvmTestNativesConfigurationName, dependencyNotation, configureClosure)
+
+/**
+ * JVM natives publication component
  */
 val Project.jvmNativesComponent: SoftwareComponent
     get() {
         val publishing = project.extensions.getByType(PublishingExtension::class.java)
-        val configuration = project.configurations.getByName(JVM_NATIVES_CONFIGURATION)
+        val configuration = project.configurations.getByName(jvmNativesConfigurationName)
 
         return publishing.softwareComponentFactory.adhoc(configuration.name).apply {
             project.components.add(this)

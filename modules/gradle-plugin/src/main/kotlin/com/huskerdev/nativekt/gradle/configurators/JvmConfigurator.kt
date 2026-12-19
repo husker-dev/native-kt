@@ -5,8 +5,6 @@ import com.huskerdev.nativekt.configurators.compileJvm
 import com.huskerdev.nativekt.configurators.prepareJvm
 import com.huskerdev.nativekt.gradle.*
 import com.huskerdev.nativekt.utils.*
-import com.huskerdev.stdlibx.Arch
-import com.huskerdev.stdlibx.OS
 import com.huskerdev.stdlibx.fs.file
 import org.gradle.api.DefaultTask
 import org.gradle.api.Project
@@ -52,15 +50,6 @@ internal fun configureJvm(
         !context.module.jvm.useJVMCI
     ) throw UnsupportedOperationException("All JVM native implementation are disabled (JNI, Foreign, JVMCI)")
 
-    val libArch = Arch.current.name.lowercase()
-
-    val platformName = when(OS.current) {
-        OS.WINDOWS -> "windows"
-        OS.MACOS -> "macos"
-        OS.LINUX -> "linux"
-        else -> throw UnsupportedOperationException()
-    }
-
     // ====================
     //     Prepare task
     // ====================
@@ -102,15 +91,27 @@ internal fun configureJvm(
     }
     compileTask.get().dependsOn(prepareTask)
 
-    // Pack task
-    val packNativeJar = project.tasks.findByName("packNativesJvm") as Jar?
-        ?: project.tasks.register("packNativesJvm", Jar::class.java) {
+    // ====================
+    //      Pack task
+    // ====================
+
+    val testOnly = context.module.testOnly
+    val taskName = if(testOnly) "packTestNativesJvm" else "packNativesJvm"
+    val configurationName = if(testOnly) jvmTestNativesConfigurationName else jvmNativesConfigurationName
+
+    val packNativeJar = project.tasks.findByName(taskName) as Jar?
+        ?: project.tasks.register(taskName, Jar::class.java) {
             group = NATIVE_TASK_GROUP
 
-            project.dependencies.add(JVM_NATIVES_CONFIGURATION, project.files(this@register))
+            project.dependencies.add(configurationName, project.files(this@register))
 
-            project.configurations.getByName(JVM_NATIVES_CONFIGURATION)
+            project.configurations.getByName(configurationName)
                 .outgoing.artifact(this@register)
+
+            destinationDirectory.set(project.layout.buildDirectory.dir("libs/jvm-natives"))
+
+            if (testOnly)
+                archiveClassifier.set("test")
         }.get()
 
     packNativeJar.dependsOn(compileTask)

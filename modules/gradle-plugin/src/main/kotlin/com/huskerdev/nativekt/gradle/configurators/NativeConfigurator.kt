@@ -67,7 +67,7 @@ internal fun configureNative(
     val target = kotlin.targets.findByName(targetName) as? KotlinNativeTarget
         ?: throw UnsupportedOperationException()
 
-    val compilation = target.compilations.findByName("main")
+    val compilation = target.compilations.findByName(if(context.module.testOnly) "test" else "main")
         ?: throw UnsupportedOperationException()
 
     compilation.cinterops {
@@ -95,18 +95,19 @@ internal fun configureNative(
     compilationTask.get().dependsOn(prepareTask)
 
     // Depends compilation on Kotlin source-generator
-    project.tasks.matching { it.name == "compileKotlin${targetName.capitalized()}" }.forEach {
-        it.dependsOn(compilationTask)
-    }
-    project.tasks.matching { it.name == "${targetName}SourcesJar" }.forEach {
-        it.dependsOn(compilationTask)
+    compilation.compileTaskProvider.configure {
+        dependsOn(compilationTask)
     }
 
     // Force Kotlin re-linking when native files are changed
-    project.tasks.matching { it is KotlinNativeLink && it.project == project }.forEach {
-        it.inputs.dir(context.module.buildSystem.projectDir.file)
-        it.inputs.file(context.module.apiFile.file)
-    }
+    project.tasks.withType(KotlinNativeLink::class.java)
+        .matching {
+            val comp = it.binary.compilation
+            compilation == comp || compilation in comp.allAssociatedCompilations
+        }.configureEach {
+            inputs.dir(context.module.buildSystem.projectDir.file)
+            inputs.file(context.module.apiFile.file)
+        }
 
     // Compile natives only when compiling project (to prevent compilation on Gradle reload)
     project.gradle.taskGraph.whenReady {
