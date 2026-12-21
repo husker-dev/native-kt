@@ -56,7 +56,10 @@ internal fun configureKotlin(
             // Apply runtime to common source set
             if(extension.applyRuntime) {
                 commonSourceSet.dependencies {
-                    api(RUNTIME_DEPENDENCY)
+                    if (module.testOnly)
+                        implementation(RUNTIME_DEPENDENCY)
+                    else
+                        api(RUNTIME_DEPENDENCY)
                 }
             }
 
