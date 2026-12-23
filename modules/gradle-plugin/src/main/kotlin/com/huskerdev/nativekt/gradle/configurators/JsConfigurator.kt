@@ -36,7 +36,8 @@ internal fun configureJs(
     prepareTask.get().also {
         it.inputs.dir(context.module.buildSystem.projectDir.file)
         it.inputs.file(context.module.apiFile.file)
-        it.outputs.dirs(layout.kotlinSourcesDir.file, layout.nativeSourcesDir.file)
+        it.outputs.file(layout.kotlinSourceFile.file)
+        it.outputs.dirs(layout.nativeSourcesDir.file)
 
         it.useExpectActual = expectActual
         it.targetType      = targetType
@@ -57,7 +58,7 @@ internal fun configureJs(
     compileTask.get().also {
         it.inputs.dir(context.module.buildSystem.projectDir.file)
         it.inputs.file(context.module.apiFile.file)
-        it.inputs.dir(layout.kotlinSourcesDir.file)
+        it.inputs.file(layout.kotlinSourceFile.file)
         it.inputs.dir(layout.nativeSourcesDir.file)
         it.outputs.dirs(layout.nativeBuildDir.file, layout.kotlinResourcesDir!!.file)
 

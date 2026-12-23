@@ -30,7 +30,7 @@ internal fun configureCommon(
     prepareTask.get().let {
         it.inputs.dir(context.module.buildSystem.projectDir.file)
         it.inputs.file(context.module.apiFile.file)
-        it.outputs.dir(layout.kotlinSourcesDir.file)
+        it.outputs.file(layout.kotlinSourceFile.file)
 
         it.context = context.serialize()
     }

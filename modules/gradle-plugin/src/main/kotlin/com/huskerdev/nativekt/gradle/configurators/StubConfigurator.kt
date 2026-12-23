@@ -35,7 +35,7 @@ internal fun configureStub(
     prepareTask.get().let {
         it.inputs.dir(context.module.buildSystem.projectDir.file)
         it.inputs.file(context.module.apiFile.file)
-        it.outputs.dirs(layout.kotlinSourcesDir.file)
+        it.outputs.file(layout.kotlinSourceFile.file)
 
         it.context    = context.serialize()
         it.targetType = targetType
