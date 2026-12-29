@@ -1040,9 +1040,15 @@ class KotlinJsPrinter(
 
             append("""
                 
-                ${inter.internalModifier()}${actual}class $name internal constructor(m: JsAny, val _ptr: Int): NativeKtRcObject(_ptr.toLong(), { _interface${name}Free(it.toInt()) }) {
+                ${inter.internalModifier()}${actual}class $name internal constructor(m: JsAny, val _intHandle: Int): NativeKtRcObject(_intHandle.toLong(), { _interface${name}Free(it.toInt()) }) {
                     private val _thisJsReference = this.toJsReference()
                     private val _releaserJsReference = releaser.toJsReference()
+                    
+                    val _ptr: Int
+                        get() {
+                            check(!isClosed) { "Object is already closed" }
+                            return _intHandle
+                        }
     
                     init {
                         _registryRegister(_finalizationRegistry, _thisJsReference, _releaserJsReference, _thisJsReference)

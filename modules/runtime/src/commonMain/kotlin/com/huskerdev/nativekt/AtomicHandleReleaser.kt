@@ -10,6 +10,9 @@ class AtomicHandleReleaser<T>(
 ) {
     private val released = AtomicBoolean(false)
 
+    val isReleased: Boolean
+        get() = released.load()
+
     fun release() {
         if (released.compareAndSet(expectedValue = false, newValue = true))
             releaseAction(handle)

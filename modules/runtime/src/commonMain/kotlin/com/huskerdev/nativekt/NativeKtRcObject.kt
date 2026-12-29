@@ -1,12 +1,21 @@
 package com.huskerdev.nativekt
 
 abstract class NativeKtRcObject(
-    val rcPtr: Long,
+    private val handle: Long,
     freeFunc: (Long) -> Unit
 ): AutoCloseable {
+
+    val rcPtr: Long
+        get() {
+            check(!isClosed) { "Object is already closed" }
+            return handle
+        }
+
     val objPtr by lazy { _address() }
 
-    protected val releaser = AtomicHandleReleaser(rcPtr, freeFunc)
+    protected val releaser = AtomicHandleReleaser(handle, freeFunc)
+
+    val isClosed: Boolean by releaser::isReleased
 
     override fun close() =
         releaser.release()
