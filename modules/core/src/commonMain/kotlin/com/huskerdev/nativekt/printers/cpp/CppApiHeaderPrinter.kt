@@ -187,7 +187,7 @@ class CppApiHeaderPrinter(
 
                 val func = when {
                     operation.isInterfaceOperationConstructor() ->
-                        "static $interName* _Nonnull $funcName(${args.joinToString()});"
+                        "static $type $funcName(${args.joinToString()});"
                     operation.isInterfaceOperationFn() -> {
                         val args = args.drop(1).joinToString()
                         "virtual $type $funcName($args) = 0;"

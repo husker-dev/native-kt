@@ -30,11 +30,11 @@ namespace {
     };
 }
 
-IMyInterface* IMyInterface::_create() {
-    return new MyInterface();
+std::shared_ptr<IMyInterface> IMyInterface::_create() {
+    return std::make_shared<MyInterface>();
 }
 
-IMyInterface* IMyInterface::new_critical(std::int32_t a1) {
+std::shared_ptr<IMyInterface> IMyInterface::new_critical(std::int32_t a1) {
     (void)a1;
-    return new MyInterface();
+    return std::make_shared<MyInterface>();
 }
