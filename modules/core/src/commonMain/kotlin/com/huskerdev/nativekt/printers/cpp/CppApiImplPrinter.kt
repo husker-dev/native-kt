@@ -618,12 +618,12 @@ class CppApiImplPrinter(
                         "return new std::shared_ptr<$interName>($interName::$name(${castedNames.joinToString()}));"
                     function.isInterfaceOperationFn() -> {
                         val funcName = function.interfaceFunctionName().snakeCase()
-                        val self = function.args[0].cppName
+                        val instanceDecl = "auto _i_ = *${function.args[0].cppName}"
                         val argNames = castedNames.drop(1).joinToString()
-                        val call = "(*$self)->$funcName($argNames)"
+                        val call = "_i_->$funcName($argNames)"
                         if(function.type.isVoid())
-                            "$call;"
-                        else "return ${toNativeType(function.type, call)};"
+                            "$instanceDecl; $call;"
+                        else "$instanceDecl; return ${toNativeType(function.type, call)};"
                     }
                     function.isInterfaceOperationFree() ->
                         "delete ${function.args[0].cppName};"
