@@ -342,11 +342,11 @@ class NativeModuleContext(
         }
     }
 
-    fun mangle(funcName: String, isInternal: Boolean = true): String =
+    fun mangle(funcName: String?, isInternal: Boolean = true): String =
         "nativekt" +
                 "_${classPath.split(".").joinToString("_") { it.lowercase() }}" +
                 "_${moduleName.snakeCase()}" +
-                "_${if(isInternal) "_" else ""}$funcName"
+                if(funcName == null) "" else "_${if(isInternal) "_" else ""}$funcName"
 
     fun validateIDL() {
         fun checkType(type: ResolvedIdlType, isInsideArray: Boolean = false) {

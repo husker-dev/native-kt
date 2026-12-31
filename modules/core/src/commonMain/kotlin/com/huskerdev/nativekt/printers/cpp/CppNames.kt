@@ -1,8 +1,16 @@
 package com.huskerdev.nativekt.printers.cpp
 
+import com.huskerdev.nativekt.BuildSystem
+import com.huskerdev.nativekt.NativeModuleContext
 import com.huskerdev.nativekt.utils.*
 import com.huskerdev.webidl.*
 import com.huskerdev.webidl.resolver.*
+
+internal val NativeModuleContext.cppNamespace: String
+    get() = (buildSystem as? BuildSystem.CMake)
+        ?.namespace
+        ?.takeIf { it.isNotBlank() }
+        ?: mangle(null)
 
 internal val ResolvedIdlDeclaration.cppName: String
     get() = when (this) {

@@ -32,8 +32,7 @@ class NewCAction: ActionBase() {
             target_compile_options($$name PRIVATE -Wno-initializer-overrides)
             
             # Link nativekt
-            nativekt_generate("nativekt.toml")
-            target_link_libraries($$name PRIVATE NativeKt::bindings)
+            nativekt_configure($$name "nativekt.toml")
         """.trimIndent())
 
         VfsUtil.saveText(root.findOrCreateFile("src/source.c"), """

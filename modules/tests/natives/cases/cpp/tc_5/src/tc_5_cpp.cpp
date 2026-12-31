@@ -1,3 +1,5 @@
 #include <nativekt.hpp>
 
-void stub(std::shared_ptr<VoidCallback> e) {}
+namespace tc_5 {
+    void stub(std::shared_ptr<VoidCallback> e) {}
+}

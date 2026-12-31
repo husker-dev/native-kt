@@ -36,6 +36,7 @@ For C++, enable C++ in your project and use C++17 or newer. For Objective-C, ena
 | `project_dir` | Directory containing `CMakeLists.txt`. | Required |
 | `language` | `"c"`, `"cpp"` or `"objc"`. | Required unless a host-specific language is set |
 | `language-windows`, `language-linux`, `language-macos` | Language to use on the given build host when `language` is omitted. | Unset |
+| `namespace`                                  | Generated code namespace (e.g. in C++)                           | Unset      |
 | `build_type` | `"Debug"`, `"Release"`, `"RelWithDebInfo"` or `"MinSizeRel"`. | `"Release"` |
 | `args` | Additional arguments passed to CMake as a list of strings. | `[]` |
 

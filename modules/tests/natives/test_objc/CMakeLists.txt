@@ -2,6 +2,8 @@ cmake_minimum_required(VERSION 3.24)
 
 project("test" LANGUAGES OBJC)
 
+if(APPLE)
+
 include("${CMAKE_CURRENT_LIST_DIR}/../LocalNativeKt.cmake")
 
 # Create lib
@@ -28,3 +30,5 @@ nativekt_configure(testobjc_lib "nativekt.toml")
 find_library(FOUNDATION_FRAMEWORK Foundation REQUIRED)
 target_compile_options(testobjc_lib PRIVATE -fobjc-arc)
 target_link_libraries(testobjc_lib PRIVATE "${FOUNDATION_FRAMEWORK}")
+
+endif ()

@@ -1,3 +1,5 @@
 #include <nativekt.hpp>
 
-void stub(MyEnum e) {}
+namespace tc_2 {
+    void stub(MyEnum e) {}
+}

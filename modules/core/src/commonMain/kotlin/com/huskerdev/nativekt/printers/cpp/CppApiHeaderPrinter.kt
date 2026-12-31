@@ -16,6 +16,7 @@ class CppApiHeaderPrinter(
         target.parent!!.createDirectories()
         target.writeString(buildString {
             printHeader()
+            appendLine("\nnamespace ${context.cppNamespace} {")
             printStdLib()
             printTypeDefs()
             printEnums()
@@ -23,8 +24,9 @@ class CppApiHeaderPrinter(
             printCallbacks()
             printStructs()
             printFunctions()
-
-            append("\n#include \"${tppTarget.name}\"")
+            appendLine("\n#include \"${tppTarget.name}\"")
+            appendLine("} // namespace ${context.cppNamespace}")
+            printCallbackHash()
         }.replace("\n", systemLineSeparator))
 
         tppTarget.parent!!.createDirectories()
@@ -45,6 +47,7 @@ class CppApiHeaderPrinter(
             
             #pragma once
             
+            #include <functional>
             #include <memory>
             #include <string>
             #include <cstring>
@@ -250,7 +253,7 @@ class CppApiHeaderPrinter(
             printCLikeComment(callback.leadingComments)
             append("\nKCallbackDef($params)")
         }
-        append("\n")
+        appendLine("\n#undef KCallbackDef")
     }
 
     private fun StringBuilder.printStructs() {
@@ -317,6 +320,24 @@ class CppApiHeaderPrinter(
             }
         }
         append("\n")
+    }
+
+    private fun StringBuilder.printCallbackHash() {
+        if(context.callbacks.isEmpty())
+            return
+        printLabel("Callbacks hash")
+
+        context.callbacks.forEach { callback ->
+            val type = "${context.cppNamespace}::${callback.cppName}"
+            appendLine("""
+                template <>
+                struct std::hash<$type> {
+                    std::size_t operator()(const $type& value) const noexcept {
+                        return value.hash_code;
+                    }
+                };
+            """.trimIndent())
+        }
     }
 
     private fun StringBuilder.printTtp() {

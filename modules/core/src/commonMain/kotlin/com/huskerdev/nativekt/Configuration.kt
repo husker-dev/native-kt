@@ -99,7 +99,8 @@ sealed interface BuildSystem {
         override var projectDir: SyncPath,
         override val language: Language,
         var buildType: BuildType = BuildType.RELEASE,
-        var args: List<String> = emptyList()
+        var args: List<String> = emptyList(),
+        val namespace: String? = null,
     ): BuildSystem {
         enum class BuildType(val cmakeName: String) {
             DEBUG("Debug"),
@@ -222,6 +223,7 @@ fun parseModuleFromToml(text: String, relativePath: SyncPath): NativeKtModule {
                     "MinSizeRel" -> BuildSystem.CMake.BuildType.MIN_SIZE_REL
                     else -> throw NullPointerException("Unknown CMake build type")
                 },
+                namespace = string("cmake", "namespace"),
                 args = stringArray("cmake", "args") ?: emptyList(),
                 language = run {
                     fun langField(name: String) = string("cmake", name)?.let {

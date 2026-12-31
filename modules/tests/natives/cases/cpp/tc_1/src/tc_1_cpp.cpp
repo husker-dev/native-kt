@@ -1,6 +1,8 @@
 #include <nativekt.hpp>
 #include <iostream>
 
-void hello_world() {
-    std::cout << "Hello, World!" << std::endl;
+namespace tc_1 {
+    void hello_world() {
+        std::cout << "Hello, World!" << std::endl;
+    }
 }

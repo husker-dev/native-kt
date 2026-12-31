@@ -23,12 +23,14 @@ class CppApiImplPrinter(
         target.parent!!.createDirectories()
         target.writeString(buildString {
             printHeader()
+            appendLine("\nnamespace ${context.cppNamespace} {")
             printStdLib()
             printBoxedPrimitives()
             printPreDefs()
             printCallbacks()
             printStructs()
             printFunctions()
+            appendLine("\n} // namespace ${context.cppNamespace}")
         }.replace("\n", systemLineSeparator))
     }
 
@@ -417,12 +419,6 @@ class CppApiImplPrinter(
             bool Name::operator==(const Name &other) const {                                        \
                 return _equals(id, other.id);                                                       \
             }                                                                                       \
-            template <>                                                                             \
-            struct std::hash<Name> {                                                                \
-                std::size_t operator()(const Name& u) const noexcept {                              \
-                    return u.hash_code;                                                             \
-                }                                                                                   \
-            };                                                                                      \
             InvokeBlock                                                                             \
                                                                                                     \
             extern "C" std::shared_ptr<Name>* FUNC_NEW(                                             \

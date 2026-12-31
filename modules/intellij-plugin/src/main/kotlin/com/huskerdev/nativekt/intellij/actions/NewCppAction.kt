@@ -12,6 +12,7 @@ class NewCppAction: ActionBase() {
         library_name = "$it"
         project_dir = "."
         profile = "Release"
+        namespace = "$it"
     """.trimIndent() }) { root, name ->
         VfsUtil.saveText(root.findOrCreateFile("CMakeLists.txt"), $$"""
             cmake_minimum_required(VERSION 3.24)
@@ -34,8 +35,7 @@ class NewCppAction: ActionBase() {
             add_library($$name OBJECT src/source.cpp)
             
             # Link nativekt
-            nativekt_generate("nativekt.toml")
-            target_link_libraries($$name PRIVATE NativeKt::bindings)
+            nativekt_configure($$name "nativekt.toml")
         """.trimIndent())
 
         VfsUtil.saveText(root.findOrCreateFile("src/source.cpp"), """
