@@ -12,7 +12,7 @@ class C_PingArray {
 
     @Test
     fun pingCharArray() = withCLib {
-        val arr = charArrayOf('a', 'b')
+        val arr = charArrayOf('a', 'b', '\u0000', '\u03A9', '\uFFFF')
         assertContentEquals(arr, pingCharArray(arr))
     }
 
@@ -72,7 +72,7 @@ class C_PingArray {
 
     @Test
     fun pingLongArray() = withCLib {
-        val arr = longArrayOf(1, 2)
+        val arr = longArrayOf(Long.MIN_VALUE, -1L, 0L, 9_007_199_254_740_993L, Long.MAX_VALUE)
         assertContentEquals(arr, pingLongArray(arr))
     }
 

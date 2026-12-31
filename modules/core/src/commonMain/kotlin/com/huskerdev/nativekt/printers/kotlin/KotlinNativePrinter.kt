@@ -152,6 +152,29 @@ class KotlinNativePrinter(
         if(context.hasPrimitiveArray) {
             printLabel("Primitive arrays")
 
+            fun StringBuilder.printArrayToKotlin(type: String) {
+                val name = type.lowercase() + "array"
+                appendLine("""
+        
+                    private fun toKotlin${type}Array(arr: COpaquePointer?, free: Boolean): ${type}Array? {
+                        if(arr == null) return null
+                        try {
+                            val length = ${context.mangle("${name}_length")}(arr)
+                            val result = ${type}Array(length)
+                            if(length > 0) {
+                                val elements = ${context.mangle("${name}_elements")}(arr)!!
+                                result.usePinned {
+                                    memcpy(it.addressOf(0), elements, (length.toLong() * $type.SIZE_BYTES).convert())
+                                }
+                            }
+                            return result
+                        } finally {
+                            if(free) ${context.mangle("${name}_free")}(arr)
+                        }
+                    }
+                """.trimIndent())
+            }
+
             if (context.hasCharArray) {
                 appendLine("\n// Char")
                 if (context.hasCharArrayToNative) appendLine("""
@@ -164,18 +187,8 @@ class KotlinNativePrinter(
                         )
                     }
                 """.trimIndent())
-                if (context.hasCharArrayToKotlin) appendLine("""
-                    
-                    private fun toKotlinCharArray(arr: COpaquePointer?, free: Boolean): CharArray? {
-                        if(arr == null) return null
-                        val length = ${context.mangle("chararray_length")}(arr)
-                        return if(length > 0) {
-                            val elements = ${context.mangle("chararray_elements")}(arr)
-                            CharArray(length) { elements!![it].toInt().toChar() }
-                        } else { charArrayOf() }  
-                            .also { if(free) ${context.mangle("chararray_free")}(arr) }
-                    }
-                """.trimIndent())
+                if (context.hasCharArrayToKotlin)
+                    printArrayToKotlin("Char")
             }
             if (context.hasBooleanArray) {
                 appendLine("\n// Boolean")
@@ -218,18 +231,8 @@ class KotlinNativePrinter(
                         )
                     }
                 """.trimIndent())
-                if (context.hasByteArrayToKotlin || context.hasUByteArrayToKotlin) appendLine("""
-                    
-                    private fun toKotlinByteArray(arr: COpaquePointer?, free: Boolean): ByteArray? {
-                        if(arr == null) return null
-                        val length = ${context.mangle("bytearray_length")}(arr)
-                        return if(length > 0) {
-                            val elements = ${context.mangle("bytearray_elements")}(arr)
-                            ByteArray(length) { elements!![it] }
-                        } else { byteArrayOf() }
-                            .also { if(free) ${context.mangle("bytearray_free")}(arr) }
-                    }
-                """.trimIndent())
+                if (context.hasByteArrayToKotlin || context.hasUByteArrayToKotlin)
+                    printArrayToKotlin("Byte")
             }
 
             if (context.hasShortArray || context.hasUShortArray) {
@@ -244,18 +247,8 @@ class KotlinNativePrinter(
                         )
                     }
                 """.trimIndent())
-                if (context.hasShortArrayToKotlin || context.hasUShortArrayToKotlin) appendLine("""
-                    
-                    private fun toKotlinShortArray(arr: COpaquePointer?, free: Boolean): ShortArray? {
-                        if(arr == null) return null
-                        val length = ${context.mangle("shortarray_length")}(arr)
-                        return if(length > 0) {
-                            val elements = ${context.mangle("shortarray_elements")}(arr)
-                            ShortArray(length) { elements!![it] }
-                        } else { shortArrayOf() }
-                            .also { if(free) ${context.mangle("shortarray_free")}(arr) }
-                    }
-                """.trimIndent())
+                if (context.hasShortArrayToKotlin || context.hasUShortArrayToKotlin)
+                    printArrayToKotlin("Short")
             }
 
             if (context.hasIntArray || context.hasUIntArray || context.hasEnumArray) {
@@ -270,18 +263,8 @@ class KotlinNativePrinter(
                         )
                     }
                 """.trimIndent())
-                if (context.hasIntArrayToKotlin || context.hasUIntArrayToKotlin || context.hasEnumArrayToKotlin) appendLine("""
-                    
-                    private fun toKotlinIntArray(arr: COpaquePointer?, free: Boolean): IntArray? {
-                        if(arr == null) return null
-                        val length = ${context.mangle("intarray_length")}(arr)
-                        return if(length > 0) {
-                            val elements = ${context.mangle("intarray_elements")}(arr)
-                            IntArray(length) { elements!![it] }
-                        } else { intArrayOf() }
-                            .also { if(free) ${context.mangle("intarray_free")}(arr) }
-                    }
-                """.trimIndent())
+                if (context.hasIntArrayToKotlin || context.hasUIntArrayToKotlin || context.hasEnumArrayToKotlin)
+                    printArrayToKotlin("Int")
             }
 
             if (context.hasLongArray || context.hasULongArray) {
@@ -296,18 +279,8 @@ class KotlinNativePrinter(
                         )
                     }
                 """.trimIndent())
-                if (context.hasLongArrayToKotlin || context.hasULongArrayToKotlin) appendLine("""
-                    
-                    private fun toKotlinLongArray(arr: COpaquePointer?, free: Boolean): LongArray? {
-                        if(arr == null) return null
-                        val length = ${context.mangle("longarray_length")}(arr)
-                        return if(length > 0) {
-                            val elements = ${context.mangle("longarray_elements")}(arr)
-                            LongArray(length) { elements!![it] }
-                        } else { longArrayOf() }
-                            .also { if(free) ${context.mangle("longarray_free")}(arr) }
-                    }
-                """.trimIndent())
+                if (context.hasLongArrayToKotlin || context.hasULongArrayToKotlin)
+                    printArrayToKotlin("Long")
             }
 
             if (context.hasFloatArray) {
@@ -322,18 +295,8 @@ class KotlinNativePrinter(
                         )
                     }
                 """.trimIndent())
-                if (context.hasFloatArrayToKotlin) appendLine("""
-                    
-                    private fun toKotlinFloatArray(arr: COpaquePointer?, free: Boolean): FloatArray? {
-                        if(arr == null) return null
-                        val length = ${context.mangle("floatarray_length")}(arr)
-                        return if(length > 0) {
-                            val elements = ${context.mangle("floatarray_elements")}(arr)
-                            FloatArray(length) { elements!![it] }
-                        } else { floatArrayOf() }
-                            .also { if(free) ${context.mangle("floatarray_free")}(arr) }
-                    }
-                """.trimIndent())
+                if (context.hasFloatArrayToKotlin)
+                    printArrayToKotlin("Float")
             }
 
             if (context.hasDoubleArray) {
@@ -348,18 +311,8 @@ class KotlinNativePrinter(
                         )
                     }
                 """.trimIndent())
-                if (context.hasDoubleArrayToKotlin) appendLine("""
-                    
-                    private fun toKotlinDoubleArray(arr: COpaquePointer?, free: Boolean): DoubleArray? {
-                        if(arr == null) return null
-                        val length = ${context.mangle("doublearray_length")}(arr)
-                        return if(length > 0) {
-                            val elements = ${context.mangle("doublearray_elements")}(arr)
-                            DoubleArray(length) { elements!![it] }
-                        } else { doubleArrayOf() }
-                            .also { if(free) ${context.mangle("doublearray_free")}(arr) }
-                    }
-                """.trimIndent())
+                if (context.hasDoubleArrayToKotlin)
+                    printArrayToKotlin("Double")
             }
         }
 

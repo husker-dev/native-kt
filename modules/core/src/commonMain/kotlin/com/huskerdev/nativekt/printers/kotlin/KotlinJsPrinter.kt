@@ -187,6 +187,19 @@ class KotlinJsPrinter(
     }
 
     private fun StringBuilder.printBasicCasts() {
+        fun copyToNativeArray(arrayType: String, source: String = "of"): String {
+            val target = "$arrayType(_memory, data, $source.size)"
+
+            // Kotlin/Wasm arrays are not JS array-like objects.
+            return if (isWasm) "$source.forEachIndexed($target::set)"
+            else "$target.asDynamic().set($source)"
+        }
+
+        fun copyFromNativeArray(type: String, view: String, length: String = "length"): String {
+            return if (isWasm) "${type}Array($length, $view::get)"
+            else "${type}Array($length).also { it.asDynamic().set($view) }"
+        }
+
         if(context.hasString) {
             printLabel("String")
 
@@ -196,7 +209,7 @@ class KotlinJsPrinter(
                     if(of == null) return 0
                     val bytes = of.encodeToByteArray()
                     val data = _module!!.alloc(bytes.size)
-                    bytes.forEachIndexed(Int8Array(_memory, data, bytes.size)::set)
+                    ${copyToNativeArray("Int8Array", "bytes")}
                     return _module!!.string_new(data, bytes.size, false)
                 }
             """.trimIndent())
@@ -204,9 +217,12 @@ class KotlinJsPrinter(
                 
                 private fun toKotlinString(of: Int, free: Boolean): String? {
                     if(of == 0) return null
-                    val size = _module!!.string_size(of)
-                    val bytes = ByteArray(size, Int8Array(_memory, _module!!.string_data(of), size)::get)
-                    if(free) _module!!.string_free(of)
+                    val bytes = try {
+                        val size = _module!!.string_size(of)
+                        ${copyFromNativeArray("Byte", "Int8Array(_memory, _module!!.string_data(of), size)", "size")}
+                    } finally {
+                        if(free) _module!!.string_free(of)
+                    }
                     return bytes.decodeToString()
                 }
             """.trimIndent())
@@ -266,31 +282,41 @@ class KotlinJsPrinter(
         if(context.hasPrimitiveArray) {
             printLabel("Primitive arrays")
 
+            fun StringBuilder.printArrayToKotlin(type: String, arrayType: String) {
+                val name = type.lowercase() + "array"
+                val view = "$arrayType(_memory, _module!!.${name}_elements(of), length)"
+                appendLine("""
+    
+                private fun toKotlin${type}Array(of: Int, free: Boolean): ${type}Array? {
+                    if(of == 0) return null
+                    try {
+                        val length = _module!!.${name}_length(of)
+                        return ${copyFromNativeArray(type, view)}
+                    } finally {
+                        if(free) _module!!.${name}_free(of)
+                    }
+                }
+            """.trimIndent())
+            }
+
             if (context.hasCharArrayToNative) appendLine("""
                 
                 private fun toNativeCharArray(of: CharArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size * Char.SIZE_BYTES)
-                    of.forEachIndexed(Uint16Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("Uint16Array")}
                     if(pure) return data
                     return _module!!.chararray_new(data, of.size, false)
                 }
             """.trimIndent())
-            if (context.hasCharArrayToKotlin) appendLine("""
-                
-                private fun toKotlinCharArray(of: Int, free: Boolean): CharArray? {
-                    if(of == 0) return null
-                    val length = _module!!.chararray_length(of)
-                    return CharArray(length, Uint16Array(_memory, _module!!.chararray_elements(of), length)::get)
-                        .also { if(free) _module!!.chararray_free(of) }
-                }
-            """.trimIndent())
+            if (context.hasCharArrayToKotlin)
+                printArrayToKotlin("Char", "Uint16Array")
             if (context.hasBooleanArrayToNative) appendLine("""
                 
                 private fun toNativeBooleanArray(of: BooleanArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size)
-                    of.forEachIndexed(Int8Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("Int8Array")}
                     if(pure) return data
                     return _module!!.booleanarray_new(data, of.size, false)
                 }
@@ -310,115 +336,73 @@ class KotlinJsPrinter(
                 private fun toNativeByteArray(of: ByteArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size * Byte.SIZE_BYTES)
-                    of.forEachIndexed(Int8Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("Int8Array")}
                     if(pure) return data
                     return _module!!.bytearray_new(data, of.size, false)
                 }
             """.trimIndent())
-            if (context.hasByteArrayToKotlin || context.hasUByteArrayToKotlin) appendLine("""
-                
-                private fun toKotlinByteArray(of: Int, free: Boolean): ByteArray? {
-                    if(of == 0) return null
-                    val length = _module!!.bytearray_length(of)
-                    return ByteArray(length, Int8Array(_memory, _module!!.bytearray_elements(of), length)::get)
-                        .also { if(free) _module!!.bytearray_free(of) }
-                }
-            """.trimIndent())
+            if (context.hasByteArrayToKotlin || context.hasUByteArrayToKotlin)
+                printArrayToKotlin("Byte", "Int8Array")
             if (context.hasShortArrayToNative || context.hasUShortArrayToNative) appendLine("""
                 
                 private fun toNativeShortArray(of: ShortArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size * Short.SIZE_BYTES)
-                    of.forEachIndexed(Int16Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("Int16Array")}
                     if(pure) return data
                     return _module!!.shortarray_new(data, of.size, false)
                 }
             """.trimIndent())
-            if (context.hasShortArrayToKotlin || context.hasUShortArrayToKotlin) appendLine("""
-                
-                private fun toKotlinShortArray(of: Int, free: Boolean): ShortArray? {
-                    if(of == 0) return null
-                    val length = _module!!.shortarray_length(of)
-                    return ShortArray(length, Int16Array(_memory, _module!!.shortarray_elements(of), length)::get)
-                        .also { if(free) _module!!.shortarray_free(of) }
-                }
-            """.trimIndent())
+            if (context.hasShortArrayToKotlin || context.hasUShortArrayToKotlin)
+                printArrayToKotlin("Short", "Int16Array")
             if (context.hasIntArrayToNative || context.hasUIntArrayToNative || context.hasEnumArrayToNative) appendLine("""
                 
                 private fun toNativeIntArray(of: IntArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size * Int.SIZE_BYTES)
-                    of.forEachIndexed(Int32Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("Int32Array")}
                     if(pure) return data
                     return _module!!.intarray_new(data, of.size, false)
                 }
             """.trimIndent())
-            if (context.hasIntArrayToKotlin || context.hasUIntArrayToKotlin || context.hasEnumArrayToKotlin) appendLine("""
-                
-                private fun toKotlinIntArray(of: Int, free: Boolean): IntArray? {
-                    if(of == 0) return null
-                    val length = _module!!.intarray_length(of)
-                    return IntArray(length, Int32Array(_memory, _module!!.intarray_elements(of), length)::get)
-                        .also { if(free) _module!!.intarray_free(of) }
-                }
-            """.trimIndent())
+            if (context.hasIntArrayToKotlin || context.hasUIntArrayToKotlin || context.hasEnumArrayToKotlin)
+                printArrayToKotlin("Int", "Int32Array")
             if (context.hasLongArrayToNative || context.hasULongArrayToNative) appendLine("""
                 
                 private fun toNativeLongArray(of: LongArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size * Long.SIZE_BYTES)
-                    of.forEachIndexed(BigInt64Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("BigInt64Array")}
                     if(pure) return data
                     return _module!!.longarray_new(data, of.size, false)
                 }
             """.trimIndent())
-            if (context.hasLongArrayToKotlin || context.hasULongArrayToKotlin) appendLine("""
-                
-                private fun toKotlinLongArray(of: Int, free: Boolean): LongArray? {
-                    if(of == 0) return null
-                    val length = _module!!.longarray_length(of)
-                    return LongArray(length, BigInt64Array(_memory, _module!!.longarray_elements(of), length)::get)
-                        .also { if(free) _module!!.longarray_free(of) }
-                }
-            """.trimIndent())
+            if (context.hasLongArrayToKotlin || context.hasULongArrayToKotlin)
+                printArrayToKotlin("Long", "BigInt64Array")
             if (context.hasFloatArrayToNative) appendLine("""
                 
                 private fun toNativeFloatArray(of: FloatArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size * Float.SIZE_BYTES)
-                    of.forEachIndexed(Float32Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("Float32Array")}
                     if(pure) return data
                     return _module!!.floatarray_new(data, of.size, false)
                 }
             """.trimIndent())
-            if (context.hasFloatArrayToKotlin) appendLine("""
-                
-                private fun toKotlinFloatArray(of: Int, free: Boolean): FloatArray? {
-                    if(of == 0) return null
-                    val length = _module!!.floatarray_length(of)
-                    return FloatArray(length, Float32Array(_memory, _module!!.floatarray_elements(of), length)::get)
-                        .also { if(free) _module!!.floatarray_free(of) }
-                }
-            """.trimIndent())
+            if (context.hasFloatArrayToKotlin)
+                printArrayToKotlin("Float", "Float32Array")
             if (context.hasDoubleArrayToNative) appendLine("""
                 
                 private fun toNativeDoubleArray(of: DoubleArray?, pure: Boolean = false): Int {
                     if(of == null) return 0
                     val data = _module!!.alloc(of.size * Double.SIZE_BYTES)
-                    of.forEachIndexed(Float64Array(_memory, data, of.size)::set)
+                    ${copyToNativeArray("Float64Array")}
                     if(pure) return data
                     return _module!!.doublearray_new(data, of.size, false)
                 }
             """.trimIndent())
-            if (context.hasDoubleArrayToKotlin) appendLine("""
-                
-                private fun toKotlinDoubleArray(of: Int, free: Boolean): DoubleArray? {
-                    if(of == 0) return null
-                    val length = _module!!.doublearray_length(of)
-                    return DoubleArray(length, Float64Array(_memory, _module!!.doublearray_elements(of), length)::get)
-                        .also { if(free) _module!!.doublearray_free(of) }
-                }
-            """.trimIndent())
+            if (context.hasDoubleArrayToKotlin)
+                printArrayToKotlin("Double", "Float64Array")
         }
 
         // Typed arrays
